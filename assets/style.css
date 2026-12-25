@@ -196,5 +196,3 @@ footer{background:var(--foret);color:var(--papier);padding-block:clamp(40px,6vw,
 /* Ouverture sur ordinateur : titre puis bloc d'offre dans le flux, la photo s'agrandit avec eux (plus de chevauchement) */
 @media(min-width:761px){.hero .vue{display:grid;grid-template-rows:auto 1fr;grid-template-columns:minmax(0,1fr);min-height:min(45vw,820px)}.hero .vue picture{position:absolute;inset:0}.hero .vue picture img{height:100%;max-height:none}.hero .titre,.hero .gestes{position:relative;inset:auto}.hero .titre{padding-top:clamp(18px,2.6vw,44px)}.hero .gestes{align-self:end;padding-block:18px clamp(18px,3vw,44px)}.film-accueil{height:min(94%,46vw)}.hero .offre{width:min(100% - 27vw,680px)}}
 @media(min-width:761px){.hero h1{font-size:clamp(36px,5.3vw,74px)}}
-.offre b i{display:inline-block;font:700 14px/1.2 var(--texte);white-space:nowrap;background:var(--orange);color:var(--nuit);padding:3px 7px;margin-left:4px;vertical-align:1px}
-@media(max-width:940px){.offre b i{margin-left:0}}
