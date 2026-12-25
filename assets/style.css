@@ -161,3 +161,4 @@ footer{background:var(--foret);color:var(--papier);padding-block:clamp(40px,6vw,
 @media(max-width:760px){#proposer .deux{grid-template-columns:minmax(0,1fr)}.suites{display:none}}
 /* Innovate or Pay */
 .payer{background:var(--orange)}.payer .deux{align-items:center}.payer h2{font-size:clamp(56px,9.2vw,148px);line-height:.92;letter-spacing:-.055em}.payer em{font-style:normal;color:var(--papier);background:var(--foret);display:inline-block;padding:0 .1em .08em}.payer .grand{font-weight:700;color:var(--nuit)}.payer .actions{align-items:center}.payer .bouton:not(.clair){background:var(--nuit);color:var(--papier)}
+.avis{background:var(--nuit);color:var(--papier);border-left:8px solid var(--orange);padding:18px 22px;margin:0 0 32px;max-width:none}.avis-court{font-size:15px;margin-top:12px}
