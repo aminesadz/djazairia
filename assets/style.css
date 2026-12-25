@@ -180,16 +180,16 @@ footer{background:var(--foret);color:var(--papier);padding-block:clamp(40px,6vw,
 .salles [aria-pressed=true]{background:var(--foret);color:var(--papier)}
 #salles .plan-panier{margin-top:26px;border:2px solid var(--foret)}
 
-/* Bloc d'offre de l'accueil : trois niches cliquables, prix visible, la location en orange */
+/* Bloc d'offre de l'accueil : trois offres cliquables, sans prix, la location en orange */
 .hero .offre{width:min(100%,680px);max-width:none;padding:clamp(14px,1.6vw,22px)}.hero .offre p{margin-bottom:12px;text-wrap:balance}
 .offre ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.offre li:first-child{grid-column:1/-1}
 .offre li a{display:flex;align-items:center;justify-content:space-between;gap:12px;height:100%;min-height:56px;padding:10px 14px;background:var(--blanc);border:2px solid var(--nuit);color:var(--nuit);text-decoration:none;line-height:1.25}.offre li a>span{display:block;flex:1}.offre li:not(:first-child) svg{display:none}
-.offre li b{display:block;font-size:18px;font-weight:700}.offre small{display:block;font-size:16px;margin-top:2px}.offre .cout{display:block;font-size:16px;font-weight:700;margin-top:3px}
+.offre li b{display:block;font-size:18px;font-weight:700}.offre small{display:block;font-size:16px;margin-top:2px}
 .offre li:first-child a{background:var(--orange);padding:12px 16px}.offre li:first-child b{font:700 24px/1.15 var(--titre);letter-spacing:-.03em}.offre li a:hover{background:var(--nuit);color:var(--papier)}
 .offre .question{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-top:8px;color:var(--nuit);font-weight:700}.offre .question svg{width:24px;height:24px;flex:none}
 .offre-visible .wa-direct{display:none}
 @media(max-width:760px){.offre ul{grid-template-columns:minmax(0,1fr)}.offre li:not(:first-child) svg{display:block;flex:none}.offre .question{margin-bottom:-6px}}
 
-.offre .aussi{display:flex;flex-wrap:wrap;column-gap:24px}
 /* Page équipe : six personnes, une ligne sur grand écran, deux lignes pleines ailleurs */
 @media(min-width:761px){.gens.equipe{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(min-width:1100px){.gens.equipe{grid-template-columns:repeat(6,minmax(0,1fr));column-gap:20px}}
+.offre :is(b,small){text-wrap:balance}

@@ -302,9 +302,9 @@
   // Aperçu en une seule page : chaque rubrique s'affiche selon l'adresse (#incubateur…)
   const vues = $$('[data-page]');
   if (vues.length > 1) {
-    const ANCRES = { location: 'tout-l-espace', 'tout-l-espace': 'tout-l-espace', salles: 'salles', reserver: 'reserver' };
+    const ANCRES = { location: 'tout-l-espace', 'tout-l-espace': 'tout-l-espace', salles: 'salles', reserver: 'reserver', diaspora: 'diaspora' };
     const montrer = (ev) => {
-      const h = location.hash.slice(1), ancre = ANCRES[h], id = ancre ? 'coworking' : h; if (id === 'contenu') return;
+      const h = location.hash.slice(1), ancre = ANCRES[h], id = h === 'diaspora' ? 'domiciliation' : ancre ? 'coworking' : h; if (id === 'contenu') return;
       const v = vues.find(x => x.dataset.page === id) || vues[0];
       vues.forEach(x => x.hidden = x !== v);
       $$('header a, footer a').forEach(a => a.getAttribute('href') === `#${v.dataset.page}` ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
