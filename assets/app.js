@@ -58,6 +58,10 @@
 
   $$('[data-jusqua]').forEach(x => { x.hidden = x.dataset.jusqua < jour; });
 
+  // Le bloc d'offre a son propre lien WhatsApp : le bouton flottant s'efface tant qu'il est à l'écran, pour ne rien recouvrir
+  const offre = $('.offre');
+  if (offre && 'IntersectionObserver' in window) new IntersectionObserver(([x]) => document.body.classList.toggle('offre-visible', x.isIntersecting)).observe(offre);
+
   // Films en boucle (accueil, vernissage) : l'image d'abord, puis la vidéo une fois la page chargée et le film à l'écran. Un bouton l'arrête ; rien ne part seul si le visiteur limite les animations ou les données.
   $$('.film-boucle video').forEach(montage => {
     const cadre = montage.parentElement, bouton = $('.pause', cadre), petit = matchMedia('(max-width:760px)');
