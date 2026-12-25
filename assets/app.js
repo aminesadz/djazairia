@@ -17,28 +17,16 @@
   const RATE = 'L’envoi n’a pas abouti. Votre message est prêt : touchez « Continuer sur WhatsApp ».';
 
   // Bouton WhatsApp : le message dit d'avance de quoi la page parle
-  const SUJETS = { domiciliation: 'une domiciliation', creer: 'la création de mon entreprise', coworking: 'le coworking', location: 'la location de l’espace', visite: 'une visite de l’espace', incubateur: 'l’incubateur', innovation: 'l’open innovation', evenements: 'vos événements', formation: 'vos formations', galerie: 'la galerie d’art' };
+  const SUJETS = { domiciliation: 'une domiciliation', creer: 'la création de mon entreprise', coworking: 'le coworking ou la location de l’espace', location: 'la location de l’espace', reserver: 'la location de l’espace', visite: 'une visite de l’espace', incubateur: 'l’incubateur', innovation: 'l’open innovation', evenements: 'vos événements', formation: 'vos formations', galerie: 'la galerie d’art' };
   $('.wa-direct').addEventListener('click', ev => {
     const s = SUJETS[location.hash.slice(1).split('_')[0] || location.pathname.replace(/^\/djazairia(?=\/)/, '').split('/')[1]];
     ev.currentTarget.href = `${ev.currentTarget.href.split('?')[0]}?text=${encodeURIComponent(`Bonjour DjazairIA, je souhaite des informations${s ? ` sur ${s}` : ''}.`)}`;
   });
 
-  // Dispositions des salles : elles défilent seules quand on les voit. Un bouton arrête tout, toucher une bande n'arrête qu'elle.
-  const bandes = $$('.salles .dispos'), defiler = $('.defiler');
-  if (defiler && 'IntersectionObserver' in window) {
-    let marche = !matchMedia('(prefers-reduced-motion:reduce)').matches; const vus = new Set(), libres = new Set();
-    const guet = new IntersectionObserver(l => l.forEach(x => vus[x.isIntersecting ? 'add' : 'delete'](x.target)), { threshold: .6 });
-    const dire = () => { defiler.textContent = marche ? 'Arrêter le défilement' : 'Faire défiler'; };
-    bandes.forEach(b => { guet.observe(b); ['pointerdown', 'wheel', 'focusin'].forEach(t => b.addEventListener(t, () => libres.add(b), { passive: true })); });
-    defiler.hidden = false; dire(); defiler.addEventListener('click', () => { marche = !marche; if (marche) libres.clear(); dire(); });
-    setInterval(() => {
-      if (marche && !document.hidden) vus.forEach(b => { if (libres.has(b) || b.scrollWidth <= b.clientWidth + 4) return; const pas = b.children[1].offsetLeft - b.children[0].offsetLeft, fin = b.scrollLeft + b.clientWidth >= b.scrollWidth - 4; b.scrollTo({ left: fin ? 0 : b.scrollLeft + pas, behavior: 'smooth' }); });
-    }, 2400);
-  }
-
   // Menu mobile
   const burger = $('.burger'), menu = $('#menu');
   const ouvrir = o => { menu.classList.toggle('ouvert', o); burger.setAttribute('aria-expanded', o); };
+  menu.addEventListener('click', ev => { if (ev.target.closest('a')) ouvrir(false); });
   burger.addEventListener('click', () => ouvrir(!menu.classList.contains('ouvert')));
   // Groupes du menu sur ordinateur : au clic, au clavier ou au survol
   const groupe = g => $$('.groupe').forEach(x => { const o = x === g && !x.classList.contains('ouvert'); x.classList.toggle('ouvert', o); $('button', x).setAttribute('aria-expanded', o); });
@@ -70,13 +58,12 @@
 
   $$('[data-jusqua]').forEach(x => { x.hidden = x.dataset.jusqua < jour; });
 
-  // Accueil : la photo d'abord, puis le montage une fois la page chargée. Un bouton l'arrête ; rien ne part seul si le visiteur limite les animations ou les données.
-  const montage = $('.film-accueil video');
-  if (montage) {
+  // Films en boucle (accueil, vernissage) : l'image d'abord, puis la vidéo une fois la page chargée et le film à l'écran. Un bouton l'arrête ; rien ne part seul si le visiteur limite les animations ou les données.
+  $$('.film-boucle video').forEach(montage => {
     const cadre = montage.parentElement, bouton = $('.pause', cadre), petit = matchMedia('(max-width:760px)');
     let voulu = !matchMedia('(prefers-reduced-motion:reduce)').matches && !navigator.connection?.saveData, vu = false;
     const regler = () => {
-      if (voulu && !montage.src) montage.src = petit.matches ? montage.dataset.mobile : montage.dataset.large;
+      if (voulu && vu && !montage.src) montage.src = petit.matches ? montage.dataset.mobile : montage.dataset.large;
       if (voulu && vu) montage.play().catch(() => { voulu = false; etat(); }); else montage.pause();
       etat();
     };
@@ -85,7 +72,7 @@
     bouton.addEventListener('click', () => { voulu = !voulu; regler(); });
     const partir = () => { bouton.hidden = false; new IntersectionObserver(([x]) => { vu = x.isIntersecting; regler(); }).observe(cadre); };
     if (document.readyState === 'complete') partir(); else addEventListener('load', partir);
-  }
+  });
 
   // Visite en vidéo : un grand bouton pour lancer, une liste pour aller droit à une salle
   const film = $('#visite-film');
@@ -311,13 +298,15 @@
   // Aperçu en une seule page : chaque rubrique s'affiche selon l'adresse (#incubateur…)
   const vues = $$('[data-page]');
   if (vues.length > 1) {
+    const ANCRES = { location: 'tout-l-espace', 'tout-l-espace': 'tout-l-espace', reserver: 'reserver' };
     const montrer = (ev) => {
-      const id = location.hash.slice(1); if (id === 'contenu') return;
+      const h = location.hash.slice(1), ancre = ANCRES[h], id = ancre ? 'coworking' : h; if (id === 'contenu') return;
       const v = vues.find(x => x.dataset.page === id) || vues[0];
       vues.forEach(x => x.hidden = x !== v);
       $$('header a, footer a').forEach(a => a.getAttribute('href') === `#${v.dataset.page}` ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-      if (ev) { scrollTo(0, 0); $('h1', v).focus({ preventScroll: true }); }
+      if (ancre) { const but = document.getElementById(ancre); $('h2', but).focus({ preventScroll: true }); but.scrollIntoView(); }
+      else if (ev) { scrollTo(0, 0); $('h1', v).focus({ preventScroll: true }); }
     };
-    addEventListener('hashchange', montrer); montrer();
+    addEventListener('hashchange', montrer); montrer(); addEventListener('load', () => setTimeout(montrer));
   }
 }
