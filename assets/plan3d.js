@@ -143,12 +143,12 @@
   };
 
   // Caméra : elle vise tout l'espace ou une pièce
-  const vue = { x: 0, z: 0, d: 40, a: 0, h: 0 }; let but = { ...vue }, choix = '', zoom = 1, attente = 0, L = 1, H = 1;
+  const vue = { x: 0, z: 0, d: 40, a: 0, h: 0 }; let but = { ...vue }, choix = '', zoom = 1, base, attente = 0, L = 1, H = 1;
   const angle = () => L > H * 1.1 ? -1.12 : -.3; // écran large : l'espace s'étire dans la largeur
   const cadrer = () => {
     const p = pieces.find(q => q.id === choix), demi = p ? Math.max(p.l, p.p) * .78 : Math.hypot(X, Z) / 2 * (L > H * 1.1 ? 1.04 : .9);
     const tan = Math.tan(camera.fov * Math.PI / 360), d = Math.max(demi / (tan * camera.aspect), demi * .82 / tan);
-    but.x = p ? p.x + p.l / 2 : X / 2; but.z = p ? p.z + p.p / 2 : Z / 2 + (L > H * 1.1 ? -.5 : .8); but.d = d / zoom;
+    but.x = p ? p.x + p.l / 2 : X / 2; but.z = p ? p.z + p.p / 2 : Z / 2 + (L > H * 1.1 ? -.5 : .8); but.d = d / zoom; base = { x: but.x, z: but.z, d };
   };
   const etiquettes = [...scene3d.querySelectorAll('.plan-nom')], v3 = new T.Vector3();
   const peindre = () => {
@@ -161,21 +161,53 @@
   };
   const dessiner = () => { attente ||= requestAnimationFrame(peindre); };
   const choisir = id => {
-    choix = id; zoom = 1; cadrer();
+    choix = id; zoom = 1; scene3d.dataset.zoom = 1; cadrer();
     zone.querySelectorAll('[data-piece]').forEach(x => { if (x.matches('button')) x.setAttribute('aria-pressed', x.dataset.piece === id); });
     zone.querySelectorAll('[data-fiche]').forEach(x => x.hidden = x.dataset.fiche !== id); dessiner();
   };
 
+  const toile = rendu.domElement;
+  // Zoom : le point du sol visé par la souris reste sous elle ; en reculant, la vue se recentre. Rend faux quand la limite est atteinte.
+  const ZOOM = [.7, 4], visee = new T.Raycaster();
+  const zoomer = (f, ev) => {
+    const avant = zoom; zoom = Math.min(ZOOM[1], Math.max(ZOOM[0], zoom * f)); if (Math.abs(zoom - avant) < 1e-4) return false;
+    f = zoom / avant;
+    if (f > 1 && ev) {
+      const c = toile.getBoundingClientRect(); visee.setFromCamera(new T.Vector2((ev.clientX - c.left) / c.width * 2 - 1, 1 - (ev.clientY - c.top) / c.height * 2), camera);
+      const { origin: o, direction: v } = visee.ray, k = -o.y / v.y;
+      if (k > 0) { but.x += (Math.min(X, Math.max(0, o.x + v.x * k)) - but.x) * (1 - 1 / f); but.z += (Math.min(Z, Math.max(0, o.z + v.z * k)) - but.z) * (1 - 1 / f); }
+    } else if (f < 1) { const k = zoom <= 1 ? 1 : (avant - zoom) / (avant - 1); but.x += (base.x - but.x) * k; but.z += (base.z - but.z) * k; }
+    but.d = base.d / zoom; scene3d.dataset.zoom = zoom.toFixed(2); dessiner(); return true;
+  };
+  // Molette et trackpad. Un défilement commencé hors du plan continue de faire défiler la page ; une fois la limite atteinte, le geste suivant la fait défiler aussi.
+  let dehors = -1e9, dernier = -1e9;
+  addEventListener('wheel', ev => { if (!scene3d.contains(ev.target)) dehors = ev.timeStamp; }, { passive: true });
+  scene3d.addEventListener('wheel', ev => {
+    const pince = ev.ctrlKey || ev.metaKey, t = ev.timeStamp;
+    if (!pince && t - dehors < 220) { dehors = t; return; }
+    if (!ev.deltaY) return;
+    const pas = Math.max(-120, Math.min(120, ev.deltaY * [1, 18, 120][ev.deltaMode])), suite = t - dernier < 400;
+    if (zoomer(Math.exp(-pas * (pince ? .012 : .0022)), ev) || pince || suite) { ev.preventDefault(); dernier = t; } else dehors = t;
+  }, { passive: false });
+  // Pincement dans Safari
+  let echelle = 1;
+  scene3d.addEventListener('gesturestart', ev => { ev.preventDefault(); echelle = 1; });
+  scene3d.addEventListener('gesturechange', ev => { ev.preventDefault(); if (doigts.size) return; zoomer(ev.scale / echelle, ev); echelle = ev.scale; });
+
   // Gestes : glisser à l'horizontale tourne ; sur téléphone, le glissé vertical continue de faire défiler la page
-  const toile = rendu.domElement; let prise = null;
+  let prise = null, ecart = 0; const doigts = new Map();
   toile.setAttribute('aria-hidden', 'true');
-  toile.addEventListener('pointerdown', ev => { if (prise) return; prise = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, total: 0 }; toile.setPointerCapture(ev.pointerId); });
+  const distance = () => { const [a, b] = [...doigts.values()]; return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); };
+  toile.addEventListener('pointerdown', ev => { if (ev.pointerType === 'touch') doigts.set(ev.pointerId, ev); if (doigts.size === 2) { ecart = distance(); if (prise) prise.total = 99; } if (prise) return; prise = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, total: 0 }; toile.setPointerCapture(ev.pointerId); });
   toile.addEventListener('pointermove', ev => {
+    if (doigts.has(ev.pointerId)) doigts.set(ev.pointerId, ev);
+    if (doigts.size === 2) { const d = distance(), [a, b] = [...doigts.values()]; if (ecart) zoomer(d / ecart, { clientX: (a.clientX + b.clientX) / 2, clientY: (a.clientY + b.clientY) / 2 }); ecart = d; if (prise?.id === ev.pointerId) { prise.x = ev.clientX; prise.y = ev.clientY; } return; }
     if (prise?.id !== ev.pointerId) return; const dx = ev.clientX - prise.x, dy = ev.clientY - prise.y; prise.x = ev.clientX; prise.y = ev.clientY; prise.total += Math.abs(dx) + Math.abs(dy);
     but.a -= dx * .006; if (ev.pointerType !== 'touch') but.h = Math.min(1.5, Math.max(.45, but.h + dy * .005)); dessiner();
   });
-  toile.addEventListener('pointercancel', () => { prise = null; });
+  toile.addEventListener('pointercancel', ev => { doigts.delete(ev.pointerId); prise = null; });
   toile.addEventListener('pointerup', ev => {
+    doigts.delete(ev.pointerId);
     if (prise?.id !== ev.pointerId) return; const clic = prise.total < 6; prise = null; if (!clic) return;
     const r = toile.getBoundingClientRect(), rayon = new T.Raycaster(); rayon.setFromCamera(new T.Vector2((ev.clientX - r.left) / r.width * 2 - 1, 1 - (ev.clientY - r.top) / r.height * 2), camera);
     const p = rayon.intersectObjects(sols)[0]?.object.userData.piece; const id = p?.aile || (p?.nom && p.id); choisir(id && id !== choix ? id : '');
@@ -185,13 +217,13 @@
     if (c.dataset.ambiance) ambiance(c.dataset.ambiance);
     if ('piece' in c.dataset) choisir(c.dataset.piece);
     const g = c.dataset.geste; if (!g) return;
-    if (g === 'plus' || g === 'moins') { zoom = Math.min(2.4, Math.max(.8, zoom * (g === 'plus' ? 1.25 : .8))); cadrer(); }
+    if (g === 'plus' || g === 'moins') zoomer(g === 'plus' ? 1.25 : .8);
     if (g === 'gauche') but.a -= Math.PI / 6; if (g === 'droite') but.a += Math.PI / 6;
     if (g === 'dessus') { const haut = but.h > 1.3; but.h = haut ? .82 : 1.5; but.a = haut ? angle() : L > H * 1.1 ? -Math.PI / 2 : 0; } dessiner();
   });
 
   const taille = () => { L = scene3d.clientWidth; H = scene3d.clientHeight; if (!L || !H) return; rendu.setSize(L, H, false); camera.aspect = L / H; camera.updateProjectionMatrix(); cadrer(); dessiner(); };
-  scene3d.prepend(toile); taille(); Object.assign(but, { a: angle(), h: .82 }); Object.assign(vue, but);
+  scene3d.prepend(toile); taille(); scene3d.dataset.zoom = 1; Object.assign(but, { a: angle(), h: .82 }); Object.assign(vue, but);
   if (!calme) { vue.a -= .5; vue.d *= 1.18; }
   ambiance('reception'); zone.classList.add('pret'); new ResizeObserver(taille).observe(scene3d);
 }
