@@ -1,0 +1,296 @@
+{
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const garde = { lire: c => { try { return sessionStorage.getItem(c) } catch { return null } }, ecrire: (c, v) => { try { v === null ? sessionStorage.removeItem(c) : sessionStorage.setItem(c, v) } catch {} } };
+
+  // Envoi au script Google (adresse dans data/envoi.json). Rend vrai seulement si la demande est bien enregistrée.
+  // Même numéro à chaque nouvel essai : une demande n'est jamais enregistrée deux fois.
+  const VIDE = { espaces: [], type: '', date: '', debut: '', fin: '', personnes: '', nom: '', telephone: '', email: '', message: '', site: '' };
+  const numeros = {};
+  window.envoyerDemande = async (adresse, demande) => {
+    const cle = JSON.stringify(demande), id = numeros[cle] ||= Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+    try {
+      const rep = await fetch(adresse, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ ...VIDE, ...demande, id, message: (demande.message || '').slice(0, 3000) }), signal: AbortSignal.timeout?.(20000) });
+      return rep.ok && (await rep.json()).ok === true;
+    } catch { return false; }
+  };
+  window.joignable = (tel, email) => tel.replace(/\D/g, '').length >= 8 || /^\S+@\S+\.\S+$/.test(email.trim());
+  const RATE = 'L’envoi n’a pas abouti. Votre message est prêt : touchez « Continuer sur WhatsApp ».';
+
+  // Bouton WhatsApp : le message dit d'avance de quoi la page parle
+  const SUJETS = { domiciliation: 'une domiciliation', creer: 'la création de mon entreprise', coworking: 'le coworking', location: 'la location de l’espace', visite: 'une visite de l’espace', incubateur: 'l’incubateur', innovation: 'l’open innovation', evenements: 'vos événements', formation: 'vos formations', galerie: 'la galerie d’art' };
+  $('.wa-direct').addEventListener('click', ev => {
+    const s = SUJETS[location.hash.slice(1).split('_')[0] || location.pathname.replace(/^\/djazairia(?=\/)/, '').split('/')[1]];
+    ev.currentTarget.href = `${ev.currentTarget.href.split('?')[0]}?text=${encodeURIComponent(`Bonjour DjazairIA, je souhaite des informations${s ? ` sur ${s}` : ''}.`)}`;
+  });
+
+  // Dispositions des salles : elles défilent seules quand on les voit. Un bouton arrête tout, toucher une bande n'arrête qu'elle.
+  const bandes = $$('.salles .dispos'), defiler = $('.defiler');
+  if (defiler && 'IntersectionObserver' in window) {
+    let marche = !matchMedia('(prefers-reduced-motion:reduce)').matches; const vus = new Set(), libres = new Set();
+    const guet = new IntersectionObserver(l => l.forEach(x => vus[x.isIntersecting ? 'add' : 'delete'](x.target)), { threshold: .6 });
+    const dire = () => { defiler.textContent = marche ? 'Arrêter le défilement' : 'Faire défiler'; };
+    bandes.forEach(b => { guet.observe(b); ['pointerdown', 'wheel', 'focusin'].forEach(t => b.addEventListener(t, () => libres.add(b), { passive: true })); });
+    defiler.hidden = false; dire(); defiler.addEventListener('click', () => { marche = !marche; if (marche) libres.clear(); dire(); });
+    setInterval(() => {
+      if (marche && !document.hidden) vus.forEach(b => { if (libres.has(b) || b.scrollWidth <= b.clientWidth + 4) return; const pas = b.children[1].offsetLeft - b.children[0].offsetLeft, fin = b.scrollLeft + b.clientWidth >= b.scrollWidth - 4; b.scrollTo({ left: fin ? 0 : b.scrollLeft + pas, behavior: 'smooth' }); });
+    }, 2400);
+  }
+
+  // Menu mobile
+  const burger = $('.burger'), menu = $('#menu');
+  const ouvrir = o => { menu.classList.toggle('ouvert', o); burger.setAttribute('aria-expanded', o); };
+  burger.addEventListener('click', () => ouvrir(!menu.classList.contains('ouvert')));
+  // Groupes du menu sur ordinateur : au clic, au clavier ou au survol
+  const groupe = g => $$('.groupe').forEach(x => { const o = x === g && !x.classList.contains('ouvert'); x.classList.toggle('ouvert', o); $('button', x).setAttribute('aria-expanded', o); });
+  $$('.groupe button').forEach(b => b.addEventListener('click', () => groupe(b.parentElement)));
+  document.addEventListener('click', ev => { if (!ev.target.closest('.groupe')) groupe(null); });
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape') groupe(null); if (ev.key === 'Escape' && menu.classList.contains('ouvert')) { ouvrir(false); burger.focus(); } });
+
+  // Les événements dont la date n'est pas passée montent dans « À venir »
+  const d = new Date(), jour = [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+  for (const avenir of $$('.avenir')) {
+    const zone = avenir.closest('main'), page = avenir.closest('[data-page]') || zone;
+    $$('.passes .fiche', page).filter(f => f.dataset.fin >= jour && f.dataset.fin).reverse().forEach(f => avenir.append(f));
+    const vide = $('.vide', page), sessions = $('.sessions', page);
+    if (vide) vide.hidden = avenir.children.length > 0;
+    if (sessions) sessions.hidden = !avenir.children.length;
+  }
+
+  // Longues listes : huit cartes, le reste sur demande
+  $$('[data-replie]').forEach(l => {
+    if (l.children.length < 10) return;
+    l.classList.add('replie');
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'bouton clair plus'; b.textContent = `Voir les ${l.children.length} rendez-vous`;
+    b.addEventListener('click', () => { l.classList.remove('replie'); b.hidden = true; l.children[8].tabIndex = -1; l.children[8].focus(); });
+    l.after(b);
+  });
+
+  // Rangées à faire glisser sur téléphone : accessibles aussi au clavier
+  if (innerWidth <= 760) $$('.escalier, .pack .trois').forEach(x => { x.tabIndex = 0; });
+
+  $$('[data-jusqua]').forEach(x => { x.hidden = x.dataset.jusqua < jour; });
+
+  // Accueil : la photo d'abord, puis le montage une fois la page chargée. Un bouton l'arrête ; rien ne part seul si le visiteur limite les animations ou les données.
+  const montage = $('.film-accueil video');
+  if (montage) {
+    const cadre = montage.parentElement, bouton = $('.pause', cadre), petit = matchMedia('(max-width:760px)');
+    let voulu = !matchMedia('(prefers-reduced-motion:reduce)').matches && !navigator.connection?.saveData, vu = false;
+    const regler = () => {
+      if (voulu && !montage.src) montage.src = petit.matches ? montage.dataset.mobile : montage.dataset.large;
+      if (voulu && vu) montage.play().catch(() => { voulu = false; etat(); }); else montage.pause();
+      etat();
+    };
+    const etat = () => { bouton.classList.toggle('arret', !voulu); bouton.setAttribute('aria-label', voulu ? 'Arrêter la vidéo' : 'Lire la vidéo'); };
+    montage.addEventListener('playing', () => cadre.classList.add('joue'));
+    bouton.addEventListener('click', () => { voulu = !voulu; regler(); });
+    const partir = () => { bouton.hidden = false; new IntersectionObserver(([x]) => { vu = x.isIntersecting; regler(); }).observe(cadre); };
+    if (document.readyState === 'complete') partir(); else addEventListener('load', partir);
+  }
+
+  // Visite en vidéo : un grand bouton pour lancer, une liste pour aller droit à une salle
+  const film = $('#visite-film');
+  if (film) {
+    const lancer = $('.lancer'), etapes = $$('.etapes-film button');
+    const jouer = () => { lancer.hidden = true; film.controls = true; film.play().catch(() => {}); };
+    film.controls = false; lancer.hidden = false;
+    lancer.addEventListener('click', () => { jouer(); film.focus({ preventScroll: true }); });
+    film.addEventListener('play', () => { lancer.hidden = true; film.controls = true; });
+    // Certains hébergements ne savent pas envoyer un film par morceaux : on le charge alors en entier avant de sauter
+    const aller = async t => {
+      film.currentTime = t; jouer();
+      if (film.readyState < 1) await new Promise(r => film.addEventListener('loadedmetadata', r, { once: true }));
+      if (film.src.startsWith('blob:') || (film.seekable.length && film.seekable.end(film.seekable.length - 1) >= t)) return;
+      try { film.src = URL.createObjectURL(await (await fetch(film.src)).blob()); film.currentTime = t; jouer(); } catch { /* la lecture continue depuis le début */ }
+    };
+    etapes.forEach(b => b.addEventListener('click', () => {
+      aller(+b.dataset.t);
+      const r = film.getBoundingClientRect();
+      if (r.top < 0 || r.bottom > innerHeight) film.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+    }));
+    film.addEventListener('timeupdate', () => { const ici = etapes.filter(b => film.currentTime >= b.dataset.t - .05).pop(); etapes.forEach(b => b === ici ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current')); });
+    addEventListener('hashchange', () => film.pause());
+  }
+
+  // Plan 3D : le moteur ne se charge qu'à l'approche du plan. En cas d'échec, l'image fixe reste.
+  const plan = $('.plan');
+  if (plan && 'IntersectionObserver' in window) {
+    const script = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = ko; document.body.append(s); });
+    const guet = new IntersectionObserver(async l => {
+      if (!l.some(x => x.isIntersecting)) return; guet.disconnect();
+      try { await script(plan.dataset.moteur); await script(plan.dataset.script); } catch { /* l'image fixe suffit */ }
+    }, { rootMargin: '500px' });
+    guet.observe(plan);
+  }
+
+  // Boutons qui ouvrent le questionnaire de création avec des réponses déjà données
+  document.addEventListener('click', ev => { const a = ev.target.closest('[data-depart]'); if (a) { garde.ecrire('depart', a.dataset.depart); dispatchEvent(new Event('depart')); } });
+
+  // Filtre des formateurs
+  const boutons = $$('.filtres button');
+  boutons.forEach(b => b.addEventListener('click', () => {
+    boutons.forEach(x => x.setAttribute('aria-pressed', x === b));
+    $$('.filtrable .personne').forEach(p => p.hidden = !!b.dataset.domaine && !p.dataset.domaines.split('|').includes(b.dataset.domaine));
+  }));
+
+  // Contact : on choisit sa demande, le formulaire s'y adapte et ouvre WhatsApp ou l'email avec le message rédigé. Aucun serveur.
+  const f = $('#formulaire'), infos = f && JSON.parse($('#demandes').textContent);
+  let demande = null;
+  const lireDemande = c => { try { return JSON.parse(garde.lire(c)) } catch { return null } };
+  const noter = () => garde.ecrire('brouillon', demande && JSON.stringify({ demande, champs: Object.fromEntries(['date', 'personnes', 'organisation', 'nom', 'message'].map(c => [c, f[c].value])) }));
+  const objet = () => demande.sujet === 'Autre' ? 'Question' : `${demande.titre || infos[demande.sujet].titre} (${demande.sujet})`;
+  const texte = () => {
+    const visible = c => infos[demande.sujet].champs.includes(c) && f[c].value;
+    return ['Bonjour DjazairIA,', '', `Demande : ${objet()}`, demande.detail && demande.detail !== demande.titre && `Précision : ${demande.detail}`,
+      visible('date') && `Date souhaitée : ${f.date.value.split('-').reverse().join('/')}`, visible('personnes') && `Nombre de personnes : ${f.personnes.value}`,
+      visible('organisation') && `Organisation : ${f.organisation.value.trim()}`, f.nom.value.trim() && `Nom : ${f.nom.value.trim()}`, f.message.value.trim() && `\n${f.message.value.trim()}`].filter(x => x === '' || x).join('\n');
+  };
+  const liens = () => {
+    const t = encodeURIComponent(texte());
+    $('#par-wa').href = `https://wa.me/213770651122?text=${t}`;
+    $('#par-mail').href = `mailto:contact@djazairia.com?subject=${encodeURIComponent(objet())}&body=${t}`;
+  };
+  const afficher = d => {
+    demande = d && infos[d.sujet] ? d : null;
+    const i = demande && infos[demande.sujet], zone = $('#demande');
+    const h1 = $('h1', zone); h1.dataset.accueil ??= h1.innerHTML; if (i) h1.textContent = demande.titre || i.titre; else h1.innerHTML = h1.dataset.accueil;
+    $('.choix', zone).hidden = !!i; f.hidden = $('#changer').hidden = !i;
+    if (!i) return noter();
+    const detail = demande.detail && demande.detail !== demande.titre;
+    $('#rappel').hidden = !detail; $('#rappel').textContent = detail ? demande.detail : '';
+    $$('[data-champ]', f).forEach(x => { x.hidden = !i.champs.includes(x.dataset.champ); });
+    $('#question').textContent = i.question; $('#facultatif').hidden = demande.sujet === 'Autre'; $('#suite').textContent = i.suite;
+    $('#par-mail').classList.toggle('clair', !i.email); $('#par-wa').classList.toggle('clair', i.email); $('#par-mail').style.order = i.email ? -1 : '';
+    $$('.erreur', f).forEach(x => { x.hidden = true; }); $$('[aria-invalid]', f).forEach(x => x.removeAttribute('aria-invalid'));
+    // Demandes enregistrées : un moyen de contact et un bouton d'envoi, WhatsApp reste à côté
+    const direct = !!i.formulaire;
+    if (f.dataset.envoi) { $('#joindre').hidden = $('#envoyer').hidden = !direct; if (direct) $('#par-wa').classList.add('clair'); }
+    $('#par-mail').hidden = $('#ouvre').hidden = direct; $('.retour-envoi', f).textContent = '';
+    liens(); noter();
+  };
+  document.addEventListener('click', ev => {
+    const a = ev.target.closest('a'); if (!a) return;
+    if (a.dataset.sujet) {
+      const { sujet, detail = '', type = '', titre = '', date = '' } = a.dataset, d = sujet === 'Autre' ? {} : { sujet, detail, type, titre, date };
+      garde.ecrire('demande', JSON.stringify(d)); if (f) { garde.ecrire('demande', null); afficher(d); }
+    }
+    if (menu.contains(a)) { ouvrir(false); groupe(null); a.blur(); }
+  });
+  if (f) {
+    const b = lireDemande('brouillon'), neuve = lireDemande('demande'); garde.ecrire('demande', null);
+    if (b) Object.entries(b.champs).forEach(([c, v]) => { if (f[c]) f[c].value = v; });
+    if (neuve || b) afficher(neuve || b.demande);
+    f.date.min = jour;
+    const allerAuTitre = () => { scrollTo(0, 0); $('#demande h1').focus({ preventScroll: true }); };
+    $$('[data-choix]').forEach(x => x.addEventListener('click', () => { afficher({ sujet: x.dataset.choix }); allerAuTitre(); }));
+    $('#changer').addEventListener('click', () => { afficher(null); allerAuTitre(); });
+    f.addEventListener('input', ev => { liens(); noter(); if (f.telephone && [f.telephone, f.email].includes(ev.target) && joignable(f.telephone.value, f.email.value)) { $('#telephone-erreur').hidden = true; [f.telephone, f.email].forEach(c => c.removeAttribute('aria-invalid')); return; } if (['telephone', 'email', 'c-site'].includes(ev.target.id)) return; const er = $(`#${ev.target.id}-erreur`); if (er && ev.target.value.trim()) { er.hidden = true; ev.target.removeAttribute('aria-invalid'); } });
+    const valide = () => {
+      const faux = [f.nom, ...(demande.sujet === 'Autre' ? [f.message] : [])].filter(c => { const ko = !c.value.trim(); $(`#${c.id}-erreur`).hidden = !ko; ko ? c.setAttribute('aria-invalid', 'true') : c.removeAttribute('aria-invalid'); return ko; });
+      const muet = !!infos[demande.sujet].formulaire && !joignable(f.telephone.value, f.email.value);
+      if (f.telephone) { $('#telephone-erreur').hidden = !muet; [f.telephone, f.email].forEach(c => muet ? c.setAttribute('aria-invalid', 'true') : c.removeAttribute('aria-invalid')); if (muet) faux.push(f.telephone); }
+      faux[0]?.focus(); return !faux.length;
+    };
+    ['#par-wa', '#par-mail'].forEach(x => $(x).addEventListener('click', ev => { if (!valide()) ev.preventDefault(); }));
+    let part = false;
+    f.addEventListener('submit', async ev => {
+      ev.preventDefault(); const i = infos[demande.sujet]; if (!i.formulaire) return $(i.email ? '#par-mail' : '#par-wa').click();
+      if (part || !valide()) return;
+      const b = $('#envoyer'), dit = $('.retour-envoi', f), v = c => i.champs.includes(c) ? f[c].value.trim() : ''; part = true; b.setAttribute('aria-disabled', 'true'); b.textContent = 'Envoi en cours…'; dit.textContent = '';
+      const ok = await envoyerDemande(f.dataset.envoi, { formulaire: i.formulaire, type: demande.detail || '', date: demande.date || v('date'), personnes: v('personnes'), nom: f.nom.value.trim(), telephone: f.telephone.value.trim(), email: f.email.value.trim(), message: f.message.value.trim(), site: f.site.value });
+      if (ok) { f.reset(); garde.ecrire('brouillon', null); liens(); }
+      dit.textContent = ok ? `Votre demande est bien arrivée. ${i.suite}` : RATE;
+      part = false; b.removeAttribute('aria-disabled'); b.textContent = 'Envoyer ma demande';
+    });
+  }
+
+  // Location : les salles se choisissent dans le formulaire ou sur le plan 3D, les deux restent d'accord
+  const loc = $('#location');
+  if (loc) {
+    const cases = $$('[name=espaces]', loc), panier = $('.plan-panier'), retour = $('.retour-envoi', loc), CHAMPS = ['type', 'date', 'debut', 'fin', 'personnes', 'nom', 'telephone', 'email', 'message'];
+    const choisis = () => cases.filter(c => c.checked), noms = () => choisis().map(c => c.value);
+    const envoi = loc.dataset.envoi, garder = () => garde.ecrire('location', JSON.stringify({ espaces: noms(), ...Object.fromEntries(CHAMPS.map(c => [c, loc.elements[c].value])) }));
+    const jourFr = d => d.split('-').reverse().join('/');
+    const redige = () => {
+      const v = c => loc.elements[c].value.trim();
+      return ['Bonjour DjazairIA,', '', 'Demande : location', noms().length && `Espace : ${noms().join(', ')}`, v('type') && `Événement : ${v('type')}`, v('date') && `Date : ${jourFr(v('date'))}`, (v('debut') || v('fin')) && `Horaires : ${[v('debut') && `de ${v('debut')}`, v('fin') && `à ${v('fin')}`].filter(Boolean).join(' ')}`,
+        v('personnes') && `Personnes : ${v('personnes')}`, v('nom') && `Nom : ${v('nom')}`, v('telephone') && `Téléphone : ${v('telephone')}`, v('email') && `Email : ${v('email')}`, v('message') && `\n${v('message')}`].filter((x, i) => i === 1 || x).join('\n');
+    };
+    const majour = () => {
+      const c = choisis(), n = +loc.elements.personnes.value || 0, places = c.reduce((t, x) => t + (+x.dataset.places || 0), 0), tout = c.some(x => x.dataset.seul !== undefined && x.dataset.places), libre = !c.length || c.some(x => !x.dataset.places);
+      $('#l-places').textContent = n > 300 ? 'Tout l’espace accueille jusqu’à 300 personnes debout. Écrivez-nous pour en parler.' : !libre && !tout && n > places ? `${c.length > 1 ? 'Ces salles accueillent' : 'Cette salle accueille'} ${places} personnes. Ajoutez une salle, ou choisissez tout l’espace.` : '';
+      const t = encodeURIComponent(redige()), wa = $('[data-par=wa]', loc), mail = $('[data-par=mail]', loc);
+      wa.href = `https://wa.me/${loc.dataset.wa}?text=${t}`; if (mail) mail.href = `mailto:${loc.dataset.email}?subject=${encodeURIComponent('Demande de location')}&body=${t}`;
+      // Le plan suit : boutons, étiquettes et sols des salles choisies
+      const pris = noms(), entier = pris.includes('Tout l’espace');
+      $$('[data-salle]').forEach(b => { const o = pris.includes(b.dataset.salle); b.setAttribute('aria-pressed', o); b.textContent = o ? 'Choisi, retirer' : b.dataset.texte; });
+      $$('.plan-nom[data-piece]').forEach(b => b.classList.toggle('choisie', entier || pris.includes(b.textContent)));
+      const p = $('.plan'); p.dataset.choisies = JSON.stringify(entier ? ['*'] : pris); p.dispatchEvent(new Event('choix'));
+      const lieux = pris.filter(x => x !== 'À conseiller'); panier.hidden = !lieux.length; $('p', panier).textContent = lieux.length ? `Votre choix : ${lieux.join(', ')}` : '';
+    };
+    // « Tout l'espace » et « Conseillez-moi » ne se cumulent pas avec une salle
+    const cocher = (nom, oui) => { const c = cases.find(x => x.value === nom); if (!c) return; c.checked = oui; if (oui) cases.forEach(x => { if (x !== c && ('seul' in c.dataset || 'seul' in x.dataset)) x.checked = false; }); $('#l-espaces-erreur').hidden = true; majour(); garder(); };
+    cases.forEach(c => c.addEventListener('change', () => cocher(c.value, c.checked)));
+    document.addEventListener('click', ev => { const b = ev.target.closest('[data-salle]'); if (b) cocher(b.dataset.salle, b.getAttribute('aria-pressed') !== 'true'); });
+
+    const appliquer = () => {
+      let d; try { d = JSON.parse(garde.lire('reserver')) } catch {} if (!d || !loc.offsetParent) return;
+      garde.ecrire('reserver', null); if (d.type) loc.elements.type.value = d.type; if (d.salle) cocher(d.salle, true); majour(); garder();
+      const but = $('#reserver'), h = $('h2', but); h.focus({ preventScroll: true }); but.scrollIntoView({ block: 'start' });
+    };
+    let brouillon; try { brouillon = JSON.parse(garde.lire('location')) } catch {}
+    if (brouillon) { CHAMPS.forEach(c => { if (brouillon[c]) loc.elements[c].value = brouillon[c]; }); cases.forEach(c => { c.checked = (brouillon.espaces || []).includes(c.value); }); }
+    loc.elements.date.min = jour; majour();
+    addEventListener('hashchange', () => setTimeout(appliquer)); setTimeout(appliquer);
+    document.addEventListener('click', ev => { const a = ev.target.closest('[data-reserver]'); if (!a || !loc.offsetParent) return; ev.preventDefault(); garde.ecrire('reserver', a.dataset.reserver); appliquer(); });
+
+    const REGLES = { date: v => v >= jour, personnes: v => +v >= 1, nom: v => v.trim(), telephone: v => v.replace(/\D/g, '').length >= 8 };
+    loc.addEventListener('input', ev => { majour(); garder(); const c = ev.target; if (REGLES[c.name]?.(c.value)) { $(`#l-${c.name}-erreur`).hidden = true; c.removeAttribute('aria-invalid'); } });
+    const valide = () => {
+      const sansSalle = !choisis().length; $('#l-espaces-erreur').hidden = !sansSalle;
+      const faux = Object.keys(REGLES).filter(c => { const x = loc.elements[c], ko = !REGLES[c](x.value); $(`#l-${c}-erreur`).hidden = !ko; ko ? x.setAttribute('aria-invalid', 'true') : x.removeAttribute('aria-invalid'); return ko; });
+      (sansSalle ? cases[0] : loc.elements[faux[0]])?.focus(); return !sansSalle && !faux.length;
+    };
+    $$('[data-par]', loc).forEach(a => a.addEventListener('click', ev => { if (!valide()) ev.preventDefault(); }));
+    // Salles déjà prises : le script lit le calendrier et répond libre ou occupé. Sans réponse, rien ne s'affiche. Une salle prise reste demandable.
+    let tour = 0, question = '';
+    const disponibilites = async () => {
+      const [date, debut, fin] = ['date', 'debut', 'fin'].map(c => loc.elements[c].value), heures = debut && fin;
+      const q = envoi && date >= jour ? new URLSearchParams({ dispo: date, ...(heures ? { debut, fin } : {}) }).toString() : '';
+      if (q === question) return; question = q; const n = ++tour;
+      const montrer = pris => {
+        cases.forEach(c => { $('b', c.parentElement).dataset.etat = heures ? 'Déjà pris' : 'Une réservation ce jour'; c.parentElement.classList.toggle('prise', pris.includes(c.value) || (c.value === 'Tout l’espace' && pris.length > 0)); });
+        $('#l-dispo').textContent = pris.length ? `${heures ? 'Déjà pris à ces heures' : 'Déjà une réservation ce jour-là'} : ${pris.join(', ')}. ${heures ? 'Changez de salle ou d’horaire, ou envoyez quand même votre demande.' : 'Précisez vos heures, ou envoyez quand même votre demande.'}` : '';
+      };
+      montrer([]); if (!q) return;
+      try {
+        const d = await (await fetch(`${envoi}?${q}`, { signal: AbortSignal.timeout?.(20000) })).json();
+        if (n === tour && d.ok) montrer(Object.keys(d.salles).filter(s => d.salles[s] === 'occupé' && cases.some(c => c.value === s)));
+      } catch { if (n === tour) question = ''; }
+    };
+    ['date', 'debut', 'fin'].forEach(c => loc.elements[c].addEventListener('change', disponibilites)); disponibilites();
+
+    let part = false;
+    loc.addEventListener('submit', async ev => {
+      ev.preventDefault(); if (part || !valide()) return; if (!envoi) return $('[data-par=wa]', loc).click();
+      const b = $('[type=submit]', loc); part = true; b.setAttribute('aria-disabled', 'true'); b.textContent = 'Envoi en cours…'; retour.textContent = '';
+      const ok = await envoyerDemande(envoi, { formulaire: 'location', espaces: noms(), ...Object.fromEntries([...CHAMPS, 'site'].map(c => [c, loc.elements[c].value.trim()])) });
+      if (ok) { loc.reset(); garde.ecrire('location', null); majour(); disponibilites(); }
+      retour.textContent = ok ? 'Votre demande est bien arrivée. Nous vérifions la date et nous revenons vers vous avec un devis.' : RATE;
+      part = false; b.removeAttribute('aria-disabled'); b.textContent = 'Envoyer ma demande';
+    });
+  } else document.addEventListener('click', ev => { const a = ev.target.closest('[data-reserver]'); if (a) garde.ecrire('reserver', a.dataset.reserver); });
+  if (loc) document.addEventListener('click', ev => { const a = ev.target.closest('[data-reserver]'); if (a && !loc.offsetParent) garde.ecrire('reserver', a.dataset.reserver); });
+
+  // Aperçu en une seule page : chaque rubrique s'affiche selon l'adresse (#incubateur…)
+  const vues = $$('[data-page]');
+  if (vues.length > 1) {
+    const montrer = (ev) => {
+      const id = location.hash.slice(1); if (id === 'contenu') return;
+      const v = vues.find(x => x.dataset.page === id) || vues[0];
+      vues.forEach(x => x.hidden = x !== v);
+      $$('header a, footer a').forEach(a => a.getAttribute('href') === `#${v.dataset.page}` ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+      if (ev) { scrollTo(0, 0); $('h1', v).focus({ preventScroll: true }); }
+    };
+    addEventListener('hashchange', montrer); montrer();
+  }
+}
