@@ -17,7 +17,7 @@
   const RATE = 'L’envoi n’a pas abouti. Votre message est prêt : touchez « Continuer sur WhatsApp ».';
 
   // Bouton WhatsApp : le message dit d'avance de quoi la page parle
-  const SUJETS = { domiciliation: 'une domiciliation', creer: 'la création de mon entreprise', coworking: 'le coworking ou la location de l’espace', location: 'la location de l’espace', reserver: 'la location de l’espace', visite: 'une visite de l’espace', incubateur: 'l’incubateur', innovation: 'l’open innovation', evenements: 'vos événements', formation: 'vos formations', galerie: 'la galerie d’art' };
+  const SUJETS = { domiciliation: 'une domiciliation', creer: 'la création de mon entreprise', coworking: 'le coworking ou la location de l’espace', location: 'la location de l’espace', reserver: 'la location de l’espace', salles: 'la location d’une salle', visite: 'une visite de l’espace', incubateur: 'l’incubateur', innovation: 'l’open innovation', evenements: 'vos événements', formation: 'vos formations', galerie: 'la galerie d’art' };
   $('.wa-direct').addEventListener('click', ev => {
     const s = SUJETS[location.hash.slice(1).split('_')[0] || location.pathname.replace(/^\/djazairia(?=\/)/, '').split('/')[1]];
     ev.currentTarget.href = `${ev.currentTarget.href.split('?')[0]}?text=${encodeURIComponent(`Bonjour DjazairIA, je souhaite des informations${s ? ` sur ${s}` : ''}.`)}`;
@@ -193,7 +193,7 @@
   // Location : les salles se choisissent dans le formulaire ou sur le plan 3D, les deux restent d'accord
   const loc = $('#location');
   if (loc) {
-    const cases = $$('[name=espaces]', loc), panier = $('.plan-panier'), retour = $('.retour-envoi', loc), CHAMPS = ['type', 'date', 'debut', 'fin', 'personnes', 'nom', 'telephone', 'email', 'message'];
+    const cases = $$('[name=espaces]', loc), paniers = $$('.plan-panier'), retour = $('.retour-envoi', loc), CHAMPS = ['type', 'date', 'debut', 'fin', 'personnes', 'nom', 'telephone', 'email', 'message'];
     const choisis = () => cases.filter(c => c.checked), noms = () => choisis().map(c => c.value);
     const envoi = loc.dataset.envoi, garder = () => garde.ecrire('location', JSON.stringify({ espaces: noms(), ...Object.fromEntries(CHAMPS.map(c => [c, loc.elements[c].value])) }));
     const jourFr = d => d.split('-').reverse().join('/');
@@ -212,7 +212,7 @@
       $$('[data-salle]').forEach(b => { const o = pris.includes(b.dataset.salle); b.setAttribute('aria-pressed', o); b.textContent = o ? 'Choisi, retirer' : b.dataset.texte; });
       $$('.plan-nom[data-piece]').forEach(b => b.classList.toggle('choisie', entier || pris.includes(b.textContent)));
       const p = $('.plan'); p.dataset.choisies = JSON.stringify(entier ? ['*'] : pris); p.dispatchEvent(new Event('choix'));
-      const lieux = pris.filter(x => x !== 'À conseiller'); panier.hidden = !lieux.length; $('p', panier).textContent = lieux.length ? `Votre choix : ${lieux.join(', ')}` : '';
+      const lieux = pris.filter(x => x !== 'À conseiller'); paniers.forEach(x => { x.hidden = !lieux.length; $('p', x).textContent = lieux.length ? `Votre choix : ${lieux.join(', ')}` : ''; });
     };
     // « Tout l'espace » et « Conseillez-moi » ne se cumulent pas avec une salle
     const cocher = (nom, oui) => { const c = cases.find(x => x.value === nom); if (!c) return; c.checked = oui; if (oui) cases.forEach(x => { if (x !== c && ('seul' in c.dataset || 'seul' in x.dataset)) x.checked = false; }); $('#l-espaces-erreur').hidden = true; majour(); garder(); };
@@ -298,7 +298,7 @@
   // Aperçu en une seule page : chaque rubrique s'affiche selon l'adresse (#incubateur…)
   const vues = $$('[data-page]');
   if (vues.length > 1) {
-    const ANCRES = { location: 'tout-l-espace', 'tout-l-espace': 'tout-l-espace', reserver: 'reserver' };
+    const ANCRES = { location: 'tout-l-espace', 'tout-l-espace': 'tout-l-espace', salles: 'salles', reserver: 'reserver' };
     const montrer = (ev) => {
       const h = location.hash.slice(1), ancre = ANCRES[h], id = ancre ? 'coworking' : h; if (id === 'contenu') return;
       const v = vues.find(x => x.dataset.page === id) || vues[0];
