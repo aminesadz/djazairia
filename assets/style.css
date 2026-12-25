@@ -174,3 +174,7 @@ footer{background:var(--foret);color:var(--papier);padding-block:clamp(40px,6vw,
 @media(max-width:760px){.privatiser .film-boucle{width:min(100%,340px)}.privatiser .pause{top:auto;right:auto;bottom:12px;left:12px}}
 #tout-l-espace,#reserver{scroll-margin-top:-14px}
 @media(max-width:760px){.etiquettes{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:calc(-1*clamp(18px,4vw,48px));padding-inline:clamp(18px,4vw,48px)}.etiquettes li{flex:none}}
+/* Les cinq salles, sous le plan */
+#salles{padding-bottom:0}.salles{list-style:none;margin:36px 0 0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:26px}.salles li{grid-column:span 2;display:flex;flex-direction:column;min-width:0;background:var(--blanc);border:2px solid var(--foret)}.salles li:nth-child(-n+2){grid-column:span 3}.salles img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover}.salles li:nth-child(-n+2) img{aspect-ratio:3/2}.salles li>div{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 16px;padding:18px 20px 14px}.salles h3,.salles p{margin:0}.salles b{font:700 28px/1 var(--titre)}.salles .bouton{margin:auto 20px 20px;align-self:flex-start}
+@media(max-width:760px){.salles{grid-template-columns:minmax(0,1fr);gap:18px}.salles li:nth-child(n){grid-column:auto}.salles li:nth-child(n) img{aspect-ratio:3/2}}
+.salles [aria-pressed=true]{background:var(--foret);color:var(--papier)}
