@@ -281,6 +281,33 @@
   } else document.addEventListener('click', ev => { const a = ev.target.closest('[data-reserver]'); if (a) garde.ecrire('reserver', a.dataset.reserver); });
   if (loc) document.addEventListener('click', ev => { const a = ev.target.closest('[data-reserver]'); if (a && !loc.offsetParent) garde.ecrire('reserver', a.dataset.reserver); });
 
+  // Proposer un défi : même envoi que les autres demandes, l'entreprise part dans « type »
+  const defi = $('#defi');
+  const versDefi = () => { const h = $('#proposer h2'); h.focus({ preventScroll: true }); $('#proposer').scrollIntoView({ block: 'start' }); };
+  document.addEventListener('click', ev => { const a = ev.target.closest('[data-defi]'); if (!a) return; if (defi?.offsetParent) { ev.preventDefault(); versDefi(); } else garde.ecrire('versDefi', '1'); });
+  if (defi) {
+    const CHAMPS = ['prenom', 'nom', 'telephone', 'entreprise', 'email', 'message'], x = c => defi.elements[c], v = c => x(c).value.trim();
+    const REGLES = { prenom: t => t, nom: t => t, telephone: t => t.replace(/\D/g, '').length >= 8, entreprise: t => t, message: t => t };
+    const majour = () => { $('[data-par=wa]', defi).href = `https://wa.me/${defi.dataset.wa}?text=${encodeURIComponent(['Bonjour DjazairIA,', '', 'Demande : proposer un défi', (v('prenom') || v('nom')) && `Nom : ${`${v('prenom')} ${v('nom')}`.trim()}`, v('entreprise') && `Entreprise : ${v('entreprise')}`, v('telephone') && `Téléphone : ${v('telephone')}`, v('message') && `\n${v('message')}`].filter((t, i) => i === 1 || t).join('\n'))}`; };
+    const marquer = (c, ko) => { $(`#d-${c}-erreur`).hidden = !ko; ko ? x(c).setAttribute('aria-invalid', 'true') : x(c).removeAttribute('aria-invalid'); return ko; };
+    const valide = () => { const faux = Object.keys(REGLES).filter(c => marquer(c, !REGLES[c](v(c)))); x(faux[0])?.focus(); return !faux.length; };
+    try { Object.entries(JSON.parse(garde.lire('defi')) || {}).forEach(([c, t]) => { x(c).value = t; }); } catch {}
+    majour();
+    defi.addEventListener('input', ev => { majour(); garde.ecrire('defi', JSON.stringify(Object.fromEntries(CHAMPS.map(c => [c, x(c).value])))); const c = ev.target.name; if (REGLES[c]?.(v(c))) marquer(c, false); });
+    $('[data-par=wa]', defi).addEventListener('click', ev => { if (!valide()) ev.preventDefault(); });
+    let part = false;
+    defi.addEventListener('submit', async ev => {
+      ev.preventDefault(); if (part || !valide()) return; if (!defi.dataset.envoi) return $('[data-par=wa]', defi).click();
+      const b = $('[type=submit]', defi), dit = $('.retour-envoi', defi); part = true; b.setAttribute('aria-disabled', 'true'); b.textContent = 'Envoi en cours…'; dit.textContent = '';
+      const ok = await envoyerDemande(defi.dataset.envoi, { formulaire: 'innovation', type: `Entreprise : ${v('entreprise')}`, nom: `${v('prenom')} ${v('nom')}`, telephone: v('telephone'), email: v('email'), message: v('message'), site: x('site').value });
+      if (ok) { defi.reset(); garde.ecrire('defi', null); majour(); }
+      dit.textContent = ok ? 'Votre défi est bien arrivé. Nous vous rappelons pour en parler.' : RATE;
+      part = false; b.removeAttribute('aria-disabled'); b.textContent = 'Envoyer mon défi';
+    });
+    const arriver = () => { if (defi.offsetParent && garde.lire('versDefi')) { garde.ecrire('versDefi', null); versDefi(); } };
+    addEventListener('hashchange', () => setTimeout(arriver)); setTimeout(arriver);
+  }
+
   // Aperçu en une seule page : chaque rubrique s'affiche selon l'adresse (#incubateur…)
   const vues = $$('[data-page]');
   if (vues.length > 1) {
