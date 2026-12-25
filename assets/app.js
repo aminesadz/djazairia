@@ -16,12 +16,17 @@
   window.joignable = (tel, email) => tel.replace(/\D/g, '').length >= 8 || /^\S+@\S+\.\S+$/.test(email.trim());
   const RATE = 'L’envoi n’a pas abouti. Votre message est prêt : touchez « Continuer sur WhatsApp ».';
 
-  // Bouton WhatsApp : le message dit d'avance de quoi la page parle
-  const SUJETS = { domiciliation: 'une domiciliation', creer: 'la création de mon entreprise', coworking: 'le coworking ou la location de l’espace', location: 'la location de l’espace', reserver: 'la location de l’espace', salles: 'la location d’une salle', visite: 'une visite de l’espace', incubateur: 'l’incubateur', innovation: 'l’open innovation', evenements: 'vos événements', formation: 'vos formations', galerie: 'la galerie d’art' };
-  $('.wa-direct').addEventListener('click', ev => {
-    const s = SUJETS[location.hash.slice(1).split('_')[0] || location.pathname.replace(/^\/djazairia(?=\/)/, '').split('/')[1]];
-    ev.currentTarget.href = `${ev.currentTarget.href.split('?')[0]}?text=${encodeURIComponent(`Bonjour DjazairIA, je souhaite des informations${s ? ` sur ${s}` : ''}.`)}`;
-  });
+  // WhatsApp : le message suit la section à l'écran, les salles choisies, sinon la page
+  const MESSAGES = JSON.parse($('.wa-direct').dataset.messages);
+  const messageWa = a => {
+    const h = innerHeight / 2, ici = a.closest('[data-parle]') || $$('[data-parle]').filter(x => { const r = x.getBoundingClientRect(); return x.offsetParent && r.top <= h && r.bottom > h; }).pop();
+    const page = [location.pathname.replace(/^\/djazairia(?=\/)/, '').split('/')[1], location.hash.slice(1).split('_')[0]].find(x => MESSAGES[x]), cle = ici?.dataset.parle || page || 'general';
+    const pris = cle === 'salles' && ici ? $$('#location [name=espaces]:checked').filter(c => c.offsetParent && c.dataset.places).map(c => c.value) : [];
+    if (pris.includes('Tout l’espace')) return MESSAGES.espace;
+    if (pris.length) return `je souhaite louer ${pris.length > 1 ? `les salles ${pris.slice(0, -1).join(', ')} et ${pris.at(-1)}` : `la salle ${pris[0]}`}. Quels sont les tarifs et les disponibilités ?`;
+    return MESSAGES[cle];
+  };
+  document.addEventListener('click', ev => { const a = ev.target.closest('[data-wa-auto]'); if (a) a.href = `${a.href.split('?')[0]}?text=${encodeURIComponent(`Bonjour DjazairIA, ${messageWa(a)}`)}`; }, true);
 
   // Menu mobile
   const burger = $('.burger'), menu = $('#menu');
