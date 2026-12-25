@@ -191,3 +191,5 @@ footer{background:var(--foret);color:var(--papier);padding-block:clamp(40px,6vw,
 @media(max-width:760px){.offre ul{grid-template-columns:minmax(0,1fr)}.offre li:not(:first-child) svg{display:block;flex:none}.offre .question{margin-bottom:-6px}}
 
 .offre .aussi{display:flex;flex-wrap:wrap;column-gap:24px}
+/* Page équipe : six personnes, une ligne sur grand écran, deux lignes pleines ailleurs */
+@media(min-width:761px){.gens.equipe{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(min-width:1100px){.gens.equipe{grid-template-columns:repeat(6,minmax(0,1fr));column-gap:20px}}
