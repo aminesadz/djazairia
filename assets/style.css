@@ -207,16 +207,10 @@ button.lien{padding:0;border:0;background:none;color:inherit;font:inherit;cursor
 /* Fiches de références (textes validés par Amine, 26 déc. 2026) */
 .fiches{padding-top:0}.fiches .deux{margin-top:clamp(28px,4vw,48px)}.fiches article{border-top:8px solid var(--orange);padding-top:20px}.fiches h3{margin:18px 0 22px}.fiches h3 img{display:block;height:48px;width:auto;max-width:100%}
 
-.pack .entre>div>p:not(.chapo,.nom){margin-top:14px}
-.carte{margin:clamp(32px,4vw,56px) 0 0;background:var(--nuit);overflow:hidden}.carte svg{width:100%;height:auto}.carte .vue-etroit{display:none}.carte .terre{fill:var(--foret)}.carte .algerie{fill:var(--papier)}
-.carte text{font:700 19px var(--texte);fill:var(--papier);paint-order:stroke;stroke:var(--nuit);stroke-width:4px;stroke-linejoin:round}.carte .ville{font:700 26px var(--titre);fill:var(--nuit);stroke:none}
-.carte .vol circle{fill:var(--papier)}.carte .vol path{fill:none;stroke:var(--orange)}.carte .arc{stroke-width:2.5;stroke-dasharray:100}.carte .avion{stroke-width:6;stroke-dasharray:5 200;stroke-dashoffset:6;opacity:0}.carte .alger{fill:var(--orange)}.carte .onde{fill:none;stroke:var(--orange);stroke-width:2.5;opacity:0;transform-box:fill-box;transform-origin:center}
-.carte .vol:hover .arc{stroke-width:5}.carte .vol:hover text{fill:var(--orange)}
-.payer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px 40px;margin-top:28px}.payer p{font-size:21px;line-height:1.35;max-width:34ch}.payer .actions{margin:0}
-@media(max-width:760px){.carte .vue-large{display:none}.carte .vue-etroit{display:block}.carte text{font-size:14.5px;stroke-width:3px}.carte .ville{font-size:19px}.carte .arc{stroke-width:2}.carte .avion{stroke-width:4.5}}
-@media(prefers-reduced-motion:no-preference){.carte.attend .arc{stroke-dashoffset:100}.carte.vole .arc{animation:tracer 1.3s calc(var(--i)*.14s) ease-out forwards}.carte.vole .avion{animation:voler 3.2s calc(1.2s + var(--i)*.3s) ease-in-out 4}.carte.vole .onde{animation:onde 1.6s 2.6s ease-out 7}}
-@keyframes tracer{to{stroke-dashoffset:0}}@keyframes voler{0%{stroke-dashoffset:6;opacity:1}75%{stroke-dashoffset:-96;opacity:1}76%,100%{stroke-dashoffset:-96;opacity:0}}@keyframes onde{from{opacity:.9;transform:scale(.7)}to{opacity:0;transform:scale(2.4)}}
-
+/* Pack Diaspora : le globe à côté du texte, sous le titre sur téléphone */
+.pack-tete{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);grid-template-rows:auto 1fr;column-gap:clamp(28px,5vw,80px)}.pack-texte{grid-column:1}.pack-texte p:not(.chapo){margin-top:14px;max-width:58ch}.pack .payer{font-size:19px;margin-top:20px}
+.globe{grid-column:2;grid-row:1/3;align-self:center;justify-self:center;width:min(100%,400px);margin:0;text-align:center}.globe-cadre{position:relative;aspect-ratio:1}.globe canvas{display:block;width:100%;height:100%;border-radius:50%;touch-action:pan-y}.globe figcaption{margin-top:14px;font-size:16px;text-wrap:balance}.globe .pause{left:auto;right:0;bottom:0}
+@media(max-width:760px){.pack-tete{display:flex;flex-direction:column}.globe{width:236px;align-self:center;margin:18px 0 0}.globe figcaption{display:none}.globe .pause{right:-34px}.pack .pack-texte .chapo{margin-top:16px}}
 /* Réseaux sociaux et Google Maps (Amine, 26 déc. 2026) */
 .suivre{padding-block:clamp(22px,2.6vw,36px);background:var(--trame)}.suivre .large{display:flex;flex-wrap:wrap;align-items:center;gap:20px clamp(24px,4vw,56px)}.suivre .large>div:nth-child(2){flex:1 1 280px}.suivre h2{font-size:clamp(28px,3vw,42px)}.suivre p{margin-top:6px}.suivre .actions{margin:0}
 .publications{display:flex}.publications span{display:block;width:clamp(84px,9vw,124px);aspect-ratio:1;border:6px solid var(--blanc);background:var(--blanc);box-shadow:0 0 0 2px var(--nuit);transform:rotate(-5deg)}.publications span+span{margin-left:-18px;transform:rotate(3deg) translateY(-4px)}.publications span+span+span{transform:rotate(-2deg) translateY(5px)}.publications img{width:100%;height:100%;object-fit:cover}

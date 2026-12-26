@@ -110,9 +110,9 @@
   // Google Maps : chargée seulement à la demande
   document.addEventListener('click', ev => { const b = ev.target.closest('[data-carte]'); if (!b) return; const f = document.createElement('iframe'); f.src = b.dataset.carte; f.title = 'Carte : DjazairIA à Alger Centre'; f.referrerPolicy = 'no-referrer-when-downgrade'; const c = $('.venir-carte', b.closest('.venir')); c.replaceChildren(f); f.focus(); b.remove(); });
 
-  // Carte de la diaspora : les vols partent quand la carte arrive à l'écran, quelques tours seulement
-  const carte = $('.carte');
-  if (carte && 'IntersectionObserver' in window) { carte.classList.add('attend'); new IntersectionObserver(([x]) => carte.classList.toggle('vole', x.isIntersecting), { threshold: .25 }).observe(carte); }
+  // Globe de la diaspora : chargé à son approche
+  const boule = $('.globe');
+  if (boule && 'IntersectionObserver' in window) { const g = new IntersectionObserver(([x]) => { if (!x.isIntersecting) return; g.disconnect(); const s = document.createElement('script'); s.src = boule.dataset.script; document.body.append(s); }, { rootMargin: '400px' }); g.observe(boule); }
 
   // Plan 3D : le moteur ne se charge qu'à l'approche du plan. En cas d'échec, l'image fixe reste.
   const plan = $('.plan');
