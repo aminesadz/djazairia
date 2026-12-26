@@ -454,7 +454,7 @@
   }
 
   // Documents : un contact d'abord, le téléchargement ensuite. Déjà donné pendant cette visite : on ne le redemande pas.
-  $$('dialog.document').forEach(boite => {
+  $$('dialog.document:not(.photos-ev)').forEach(boite => {
     const form = $('form', boite), pret = $('.pret', boite), secours = $('[data-secours]', form), bouton = $('[type=submit]', form), dit = $('.retour-envoi', form), cle = boite.id, x = c => form.elements[c], v = c => x(c).value.trim();
     const REGLES = { nom: t => t, entreprise: t => t, email: t => /^\S+@\S+\.\S+$/.test(t) };
     const marquer = (c, ko) => { $(`#${cle}-${c}-erreur`).hidden = !ko; ko ? x(c).setAttribute('aria-invalid', 'true') : x(c).removeAttribute('aria-invalid'); return ko; };
@@ -474,6 +474,36 @@
       if (!ok) { dit.textContent = 'L’envoi n’a pas abouti. Réessayez, ou demandez le document sur WhatsApp : le message est prêt.'; secours.href = message(); secours.hidden = false; return; }
       garde.ecrire(cle, '1'); form.reset(); secours.hidden = true; montrer(true); $('p', pret).textContent = 'Merci ! Le téléchargement a commencé. S’il ne s’ouvre pas, touchez le bouton.'; $('h2', boite).focus(); $('a', pret).click();
     });
+  });
+
+  // Affiches et photos des événements : le script Google lit les dossiers Drive de l'équipe. Une image n'est demandée que lorsqu'elle arrive à l'écran.
+  $$('dialog.photos-ev').forEach(boite => {
+    const adresse = boite.dataset.envoi, grille = $('.photos-grille', boite), fiches = $$('.fiche[data-ev]'), images = {};
+    const lire = async q => { const d = await (await fetch(`${adresse}?${q}`, { signal: AbortSignal.timeout?.(30000) })).json(); if (!d.ok) throw new Error(); return d; };
+    const image = id => images[id] ||= lire(`photo=${encodeURIComponent(id)}&l=700`).then(d => `data:${d.type};base64,${d.image}`).catch(() => { images[id] = null; return ''; });
+    const aVue = (els, f, marge) => { const v = new IntersectionObserver(l => l.forEach(x => { if (x.isIntersecting) { v.unobserve(x.target); f(x.target); } }), { rootMargin: marge }); els.forEach(x => v.observe(x)); return v; };
+    const habiller = async (f, id, photo) => {
+      const src = await image(id); if (!src) return;
+      const cadre = $('.affiche', f), h = $('h3', cadre); let img = $('img', cadre);
+      if (h) $('.legende', f).prepend(h);
+      if (!img) { img = new Image(); img.alt = `Visuel : ${$('.legende h3', f).textContent}`; cadre.append(img); }
+      img.removeAttribute('srcset'); img.classList.toggle('photo', photo); img.src = src;
+    };
+    let vigie; boite.addEventListener('close', () => { vigie?.disconnect(); grille.replaceChildren(); });
+    boite.addEventListener('click', ev => { if (ev.target === boite || ev.target.closest('.fermer')) boite.close(); });
+    const ouvrir = (titre, ids) => {
+      $('h2', boite).textContent = titre;
+      grille.replaceChildren(...ids.map((id, i) => { const c = document.createElement('div'); c.dataset.id = id; c.dataset.n = i + 1; return c; }));
+      boite.showModal(); boite.scrollTop = 0; $('h2', boite).focus();
+      vigie = aVue([...grille.children], async c => { const src = await image(c.dataset.id); if (!src) { c.hidden = true; return; } const img = new Image(); img.alt = `Photo ${c.dataset.n} : ${titre}`; img.src = src; c.replaceChildren(img); c.classList.add('la'); }, '200px');
+    };
+    let lu = false;
+    aVue(fiches, async () => {
+      if (lu) return; lu = true; let evs; try { evs = (await lire('photos=1')).evenements; } catch { return; }
+      const avec = fiches.filter(f => evs[f.dataset.ev]);
+      avec.forEach(f => { const { p } = evs[f.dataset.ev], b = $('.voir-photos', f); if (!p.length) return; b.textContent += ` (${p.length})`; b.hidden = false; b.addEventListener('click', () => ouvrir($('h3', f).textContent, p)); });
+      aVue(avec, f => { const { a, p } = evs[f.dataset.ev]; if (a) habiller(f, a, false); else if (!$('.affiche img', f)) habiller(f, p[0], true); }, '300px');
+    }, '600px');
   });
 
   const vues = $$('[data-page]');
