@@ -96,7 +96,7 @@
       const ecoule = Math.min(t - avant, 50); avant = t;
       if (!vu || arret) return;
       if (survol || t < reprise) x = bande.scrollLeft;
-      else { x += ecoule * .035; const m = moitie(); if (x >= m) x -= m; bande.scrollLeft = x; }
+      else { x += ecoule * .045; const m = moitie(); if (x >= m) x -= m; bande.scrollLeft = x; }
       image = requestAnimationFrame(pas);
     };
     const lancer = () => { if (!image && vu && !arret) { x = bande.scrollLeft; avant = performance.now(); image = requestAnimationFrame(pas); } };

@@ -318,10 +318,10 @@ button.lien{padding:0;border:0;background:none;color:inherit;font:inherit;cursor
 .en-direct .insta{clip-path:inset(0 0 46px);margin-bottom:-46px}
 
 /* « Ici, il se passe toujours quelque chose » : grande bande de photos qui avance, calendrier plus discret dessous */
-.vie{padding-bottom:0;overflow:hidden}.vie .entre{align-items:end}.vie h2{max-width:18ch}.vie-pause[hidden]{display:none}
-.vie-bande{overflow-x:auto;margin-top:clamp(28px,3.5vw,52px);scrollbar-width:none}.vie-bande::-webkit-scrollbar{display:none}.vie-bande ul{display:flex;gap:clamp(10px,1.2vw,18px);width:max-content;padding:0 clamp(10px,1.2vw,18px);margin:0;list-style:none}
-.vie-bande figure{margin:0;width:min-content}.vie-bande img{height:clamp(300px,38vw,560px);width:auto;max-width:none;display:block}.vie-bande figcaption{padding:14px 0 0;font-size:17px;line-height:1.35}.vie-bande figcaption b{display:block;font-size:clamp(20px,1.6vw,25px);line-height:1.15}
-.vie-dates{padding-top:clamp(48px,6vw,88px);padding-bottom:clamp(56px,7vw,104px)}.vie-dates h3{font-size:clamp(24px,2.2vw,32px)}.vie-dates .calendrier{margin-top:16px}
+.vie{padding-bottom:0;overflow:hidden}.vie .entre{align-items:end}.vie-pause[hidden]{display:none}
+.vie-bande{overflow-x:auto;margin-top:clamp(20px,2.2vw,32px);scrollbar-width:none}.vie-bande::-webkit-scrollbar{display:none}.vie-bande ul{display:flex;gap:clamp(10px,1.2vw,18px);width:max-content;padding:0 clamp(10px,1.2vw,18px);margin:0;list-style:none}
+.vie-bande figure{margin:0;width:clamp(144px,20.5vw,360px)}.vie-bande img{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;display:block}.vie-bande figcaption{padding:10px 0 0;font-size:15px;line-height:1.35}.vie-bande figcaption b{display:block;font-size:clamp(16px,1.25vw,19px);line-height:1.2}
+.vie-dates{padding-top:clamp(36px,4vw,60px);padding-bottom:clamp(56px,7vw,104px)}.vie-dates h3{font-size:clamp(24px,2.2vw,32px)}.vie-dates .calendrier{margin-top:16px}
 .vie-dates .cal-volet{grid-template-columns:minmax(0,300px) minmax(0,1fr)}.vie-dates .cal-grille{padding:18px}.vie-dates .cal-grille h3{font-size:22px}.vie-dates .cal-jours{margin-top:10px;gap:2px;font-size:15px}.vie-dates .cal-liste time{font-size:clamp(30px,2.8vw,42px)}
 .cal-liste li:has(>img){grid-template-columns:clamp(64px,7vw,96px) clamp(72px,7vw,96px) minmax(0,1fr)}.cal-liste img{width:100%;height:auto;aspect-ratio:1;object-fit:cover}
 @media(max-width:760px){.vie-dates .cal-volet{grid-template-columns:minmax(0,1fr)}.cal-liste li,.cal-liste li:has(>img){gap:12px}.cal-liste li:has(>img){grid-template-columns:52px 72px minmax(0,1fr)}}
