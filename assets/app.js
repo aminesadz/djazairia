@@ -334,8 +334,50 @@
     });
   });
 
-  // Aperçu en une seule page : chaque rubrique s'affiche selon l'adresse (#incubateur…)
   const vues = $$('[data-page]');
+  // Étapes d'un article : le numéro mène au paragraphe
+  document.addEventListener('click', ev => {
+    const a = ev.target.closest('a[data-etape]'), but = a && document.getElementById(a.hash.slice(1)); if (!but) return;
+    ev.preventDefault(); but.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); but.focus({ preventScroll: true }); if (vues.length < 2) history.replaceState(null, '', a.hash);
+  });
+  // Chemins numérotés : une ligne relie les numéros, là où ils sont vraiment, et avance avec la lecture
+  const NS = 'http://www.w3.org/2000/svg', calme = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const arrondi = p => p.reduce((d, [x, y], i) => {
+    if (!i) return `M${x} ${y}`; if (i === p.length - 1) return `${d}L${x} ${y}`;
+    const vers = ([u, v]) => { const l = Math.hypot(u - x, v - y) || 1, r = Math.min(14, l / 2); return `${x + (u - x) / l * r} ${y + (v - y) / l * r}`; };
+    return `${d}L${vers(p[i - 1])}Q${x} ${y} ${vers(p[i + 1])}`;
+  }, '');
+  for (const ol of $$('.chemin')) {
+    const nums = $$('.pas', ol); if (nums.length < 2 || !('ResizeObserver' in window)) continue;
+    const svg = document.createElementNS(NS, 'svg'), fond = document.createElementNS(NS, 'path'), vif = document.createElementNS(NS, 'path');
+    svg.setAttribute('class', 'trace'); svg.setAttribute('aria-hidden', 'true'); fond.setAttribute('class', 'fond'); vif.setAttribute('class', 'vif'); svg.append(fond, vif);
+    let total = 0, bornes = [], fait = calme ? Infinity : 0, avant = 0, image = 0;
+    const mesurer = () => {
+      const o = ol.getBoundingClientRect(); if (!o.width) return;
+      const pts = nums.map(n => { const r = n.getBoundingClientRect(), l = n.closest('li').getBoundingClientRect(), dx = ol.scrollLeft - o.left; return { x: r.left + r.width / 2 + dx, y: r.top + r.height / 2 - o.top, g: l.left + dx, d: l.right + dx }; });
+      let suite = [[pts[0].x, pts[0].y]]; bornes = [0];
+      pts.slice(1).forEach((b, i) => {
+        const a = pts[i];
+        if (Math.abs(a.y - b.y) > 4 && Math.abs(a.x - b.x) > 4) suite.push(...(b.x < a.x ? [[a.d, a.y], [a.d, b.y - 46], [b.x, b.y - 46]] : [[b.g, a.y], [b.g, b.y]]));
+        suite.push([b.x, b.y]); fond.setAttribute('d', arrondi(suite)); bornes.push(fond.getTotalLength());
+      });
+      const part = total ? fait / total : 0; total = bornes.at(-1); if (fait !== Infinity) fait = part * total;
+      svg.style.width = `${ol.scrollWidth}px`; svg.style.height = `${o.height}px`; vif.setAttribute('d', fond.getAttribute('d')); vif.style.strokeDasharray = `${total} ${total}`; peindre();
+    };
+    const peindre = () => { vif.style.strokeDashoffset = Math.max(0, total - fait); vif.style.visibility = fait > 0 ? '' : 'hidden'; nums.forEach((n, i) => n.closest('li').classList.toggle('la', lance && fait >= bornes[i] - 1)); };
+    let lance = calme;
+    const but = () => { let k = -1; nums.forEach((n, i) => { if (n.getBoundingClientRect().top < innerHeight * .78) k = i; }); return k < 0 ? -1 : bornes[k]; };
+    const avancer = t => {
+      const b = but(); if (b >= 0) lance = true;
+      const dt = Math.min(50, avant ? t - avant : 16); avant = t; if (fait < b) fait = Math.min(b, fait + total / (nums.length * 480) * dt);
+      peindre(); if (fait < b) image = requestAnimationFrame(avancer); else image = avant = 0;
+    };
+    const suivreLecture = () => { if (!image && fait < total) image = requestAnimationFrame(avancer); };
+    ol.append(svg); if (!calme) { ol.classList.add('anime'); addEventListener('scroll', suivreLecture, { passive: true }); }
+    new ResizeObserver(() => { mesurer(); if (!calme) suivreLecture(); }).observe(ol);
+  }
+
+  // Aperçu en une seule page : chaque rubrique s'affiche selon l'adresse (#incubateur…)
   if (vues.length > 1) {
     const ANCRES = { location: 'tout-l-espace', 'tout-l-espace': 'tout-l-espace', salles: 'salles', reserver: 'reserver', diaspora: 'diaspora' };
     const montrer = (ev) => {
