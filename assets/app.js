@@ -107,6 +107,10 @@
     addEventListener('hashchange', () => film.pause());
   }
 
+  // Carte de la diaspora : les vols partent quand la carte arrive à l'écran, quelques tours seulement
+  const carte = $('.carte');
+  if (carte && 'IntersectionObserver' in window) { carte.classList.add('attend'); new IntersectionObserver(([x]) => carte.classList.toggle('vole', x.isIntersecting), { threshold: .25 }).observe(carte); }
+
   // Plan 3D : le moteur ne se charge qu'à l'approche du plan. En cas d'échec, l'image fixe reste.
   const plan = $('.plan');
   if (plan && 'IntersectionObserver' in window) {
