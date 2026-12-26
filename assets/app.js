@@ -304,6 +304,29 @@
     addEventListener('hashchange', () => setTimeout(arriver)); setTimeout(arriver);
   }
 
+  // Documents : un contact d'abord, le téléchargement ensuite. Déjà donné pendant cette visite : on ne le redemande pas.
+  $$('dialog.document').forEach(boite => {
+    const form = $('form', boite), pret = $('.pret', boite), secours = $('[data-secours]', form), bouton = $('[type=submit]', form), dit = $('.retour-envoi', form), cle = boite.id, x = c => form.elements[c], v = c => x(c).value.trim();
+    const REGLES = { nom: t => t, entreprise: t => t, email: t => /^\S+@\S+\.\S+$/.test(t) };
+    const marquer = (c, ko) => { $(`#${cle}-${c}-erreur`).hidden = !ko; ko ? x(c).setAttribute('aria-invalid', 'true') : x(c).removeAttribute('aria-invalid'); return ko; };
+    const montrer = donne => { form.hidden = donne; pret.hidden = !donne; };
+    const message = () => `https://wa.me/${form.dataset.wa}?text=${encodeURIComponent(['Bonjour DjazairIA,', '', `Je souhaite recevoir ce document. ${form.dataset.type}`, `Nom : ${v('nom')}`, `Entreprise : ${v('entreprise')}`, `Email : ${v('email')}`, v('telephone') && `Téléphone : ${v('telephone')}`].filter((t, i) => i === 1 || t).join('\n'))}`;
+    $$(`[data-document="${cle.slice(4)}"]`).forEach(b => b.addEventListener('click', () => { const donne = !!garde.lire(cle); montrer(donne); if (donne) $('p', pret).textContent = 'Vous nous avez déjà laissé vos coordonnées. Le document est à vous.'; boite.showModal(); (donne ? $('h2', boite) : x('nom')).focus(); }));
+    boite.addEventListener('click', ev => { if (ev.target === boite || ev.target.closest('.fermer, .mention a')) boite.close(); });
+    form.addEventListener('input', ev => { const c = ev.target.name; if (REGLES[c]?.(v(c))) marquer(c, false); if (!secours.hidden) secours.href = message(); });
+    let part = false;
+    form.addEventListener('submit', async ev => {
+      ev.preventDefault(); if (part) return;
+      const faux = Object.keys(REGLES).filter(c => marquer(c, !REGLES[c](v(c)))); if (faux.length) return x(faux[0]).focus();
+      if (!form.dataset.envoi) { window.open(message(), '_blank', 'noopener'); return; }
+      part = true; bouton.setAttribute('aria-disabled', 'true'); bouton.textContent = 'Un instant…'; dit.textContent = '';
+      const ok = await envoyerDemande(form.dataset.envoi, { formulaire: form.dataset.formulaire, type: form.dataset.type, nom: v('nom'), telephone: v('telephone'), email: v('email'), message: `Entreprise : ${v('entreprise')}\nAccepte un rappel : ${x('rappel').checked ? 'oui' : 'non'}`, site: x('site').value });
+      part = false; bouton.removeAttribute('aria-disabled'); bouton.textContent = ok ? 'Télécharger' : 'Réessayer';
+      if (!ok) { dit.textContent = 'L’envoi n’a pas abouti. Réessayez, ou demandez le document sur WhatsApp : le message est prêt.'; secours.href = message(); secours.hidden = false; return; }
+      garde.ecrire(cle, '1'); form.reset(); secours.hidden = true; montrer(true); $('p', pret).textContent = 'Merci ! Le téléchargement a commencé. S’il ne s’ouvre pas, touchez le bouton.'; $('h2', boite).focus(); $('a', pret).click();
+    });
+  });
+
   // Aperçu en une seule page : chaque rubrique s'affiche selon l'adresse (#incubateur…)
   const vues = $$('[data-page]');
   if (vues.length > 1) {
