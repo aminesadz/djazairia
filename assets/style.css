@@ -274,3 +274,9 @@ button.lien{padding:0;border:0;background:none;color:inherit;font:inherit;cursor
 .quatre{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(18px,2.4vw,34px);margin:clamp(28px,4vw,48px) 0 30px}.quatre li{border-top:8px solid var(--orange);padding-top:16px}.quatre h3{font-size:clamp(25px,2.3vw,32px);margin:4px 0 10px;overflow-wrap:anywhere}
 .trois-listes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(24px,3vw,48px);margin-top:clamp(24px,3vw,40px)}.trois-listes h3{margin-bottom:12px}.menthe .coches li::before{border-color:var(--nuit)}
 @media(max-width:1020px){.quatre{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:760px){.trois-listes,.quatre{grid-template-columns:minmax(0,1fr)}.pack h1.geant{font-size:clamp(40px,11vw,56px)}}
+
+/* Première année */
+.schema.six ol{grid-template-columns:repeat(3,minmax(0,1fr))}.chiffres.impact{grid-template-columns:repeat(6,minmax(0,1fr));margin-block:clamp(28px,4vw,48px)}.article .chiffres.impact{grid-template-columns:repeat(3,minmax(0,1fr));gap:26px 18px;max-width:760px;border-block:2px solid var(--foret);padding-block:24px}.article .chiffres.impact>div{border:0;padding:0}.article .chiffres.impact dt{font-weight:400}
+@media(max-width:1020px){.chiffres.impact{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:28px}}@media(max-width:760px){.schema.six ol{grid-template-columns:minmax(0,1fr)}.chiffres.impact,.article .chiffres.impact{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.article .chiffres.impact>div{display:flex;flex-direction:column-reverse;justify-content:flex-end;grid-template-columns:none}.article .chiffres.impact dd{margin:0}
+@media(max-width:760px){.article .chiffres.impact{padding-inline:0}.article .ref figcaption,.article figure figcaption{padding-inline:18px}}
