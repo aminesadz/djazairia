@@ -49,6 +49,28 @@
     if (sessions) sessions.hidden = !avenir.children.length;
   }
 
+  // Calendrier : ouvert sur le prochain rendez-vous, sinon sur le dernier mois passé
+  $$('.calendrier').forEach(cal => {
+    const volets = $$('.cal-volet', cal), barre = $('.cal-mois', cal);
+    if (!volets.length) return;
+    $$('[data-fin]', cal).forEach(x => {
+      if (x.dataset.fin < jour) return;
+      x.classList.add('futur');
+      const inscrire = $('.cal-inscrire', x), etat = $('.cal-etat', x);
+      if (inscrire) { inscrire.hidden = false; etat.textContent = 'À venir'; }
+    });
+    const centrer = () => { const b = $('[aria-pressed=true]', barre); barre.scrollLeft = b.offsetLeft - barre.clientWidth / 2 + b.offsetWidth / 2; };
+    const montrer = m => {
+      volets.forEach(v => { v.hidden = v.dataset.mois !== m; });
+      $$('button', barre).forEach(b => b.setAttribute('aria-pressed', b.dataset.vers === m));
+      centrer();
+    };
+    barre.hidden = false;
+    barre.addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) montrer(b.dataset.vers); });
+    const suivant = $('.cal-liste .futur', cal);
+    montrer((suivant ? suivant.closest('.cal-volet') : volets.at(-1)).dataset.mois);
+  });
+
   // Longues listes : huit cartes, le reste sur demande
   $$('[data-replie]').forEach(l => {
     if (l.children.length < 10) return;
@@ -65,7 +87,8 @@
 
   // Le bloc d'offre a son propre lien WhatsApp : le bouton flottant s'efface tant qu'il est à l'écran, pour ne rien recouvrir
   const offre = $('.offre');
-  if (offre && 'IntersectionObserver' in window) new IntersectionObserver(([x]) => document.body.classList.toggle('offre-visible', x.isIntersecting)).observe(offre);
+  const couverts = new Set(), sansBouton = [offre, ...$$('.confiance .vous')].filter(Boolean);
+  if ('IntersectionObserver' in window) { const g = new IntersectionObserver(l => { l.forEach(x => couverts[x.isIntersecting ? 'add' : 'delete'](x.target)); document.body.classList.toggle('offre-visible', couverts.size > 0); }); sansBouton.forEach(x => g.observe(x)); }
 
   // Films en boucle (accueil, vernissage) : l'image d'abord, puis la vidéo une fois la page chargée et le film à l'écran. Un bouton l'arrête ; rien ne part seul si le visiteur limite les animations ou les données.
   $$('.film-boucle video').forEach(montage => {
@@ -106,6 +129,22 @@
     film.addEventListener('timeupdate', () => { const ici = etapes.filter(b => film.currentTime >= b.dataset.t - .05).pop(); etapes.forEach(b => b === ici ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current')); });
     addEventListener('hashchange', () => film.pause());
   }
+
+  // Page Instagram en direct : le cadre officiel remplace les photos seulement quand Instagram confirme l'affichage. Sinon, le bloc et ses liens restent tels quels.
+  const insta = document.querySelector('[data-insta]');
+  if (insta && 'IntersectionObserver' in window && !navigator.connection?.saveData) new IntersectionObserver(([x], guet) => {
+    if (!x.isIntersecting) return;
+    guet.disconnect();
+    const f = document.createElement('iframe');
+    f.src = insta.dataset.insta; f.title = 'La page Instagram de DjazairIA, en direct'; f.className = 'insta';
+    addEventListener('message', ev => {
+      if (ev.source !== f.contentWindow || ev.origin !== 'https://www.instagram.com') return;
+      let m; try { m = typeof ev.data === 'string' ? JSON.parse(ev.data) : ev.data; } catch { return; }
+      if (m?.type !== 'MEASURE' || !(m.details?.height > 200)) return;
+      f.style.height = `${Math.min(Math.ceil(m.details.height), 1200)}px`; insta.classList.add('en-direct');
+    });
+    insta.append(f);
+  }, { rootMargin: '400px' }).observe(insta);
 
   // Google Maps : chargée seulement à la demande
   // Vidéos de la page Médias : YouTube n'est appelé qu'au clic
