@@ -161,7 +161,7 @@
     // Mannequins du défilé
     [1, '#1B1411', 'chignon', C.orange, '#B8641A', 'robe'], [2, '#17110E', 'long', '#F8F9F5', '#D9D2C3', 'robe'], [0, '#6B4226', 'court', C.nuit, '#0D1F1B', 'manteau'], [1, C.menthe, 'voile', C.menthe, '#1F8F68', 'robe'], [2, '#1B1411', 'boucles', '#6E1E2B', '#4A121C', 'manteau'],
   ];
-  const ORATEUR = 11, TENUES = 5, MANNEQUINS = 8; // rangs dans ALLURES : la foule avant l'orateur, les tenues du défilé après
+  const ORATEUR = 11, TENUES = 5, MANNEQUINS = 10; // rangs dans ALLURES : la foule avant l'orateur, les tenues du défilé après
   const [gp, texGens] = planche(POSES * 16, ALLURES.length * 24); texGens.generateMipmaps = false; texGens.minFilter = T.NearestFilter;
   ALLURES.forEach(([ip, chev, coif, haut, bas, detail], j) => { for (let k = 0; k < POSES; k++) {
     const peau = PEAUX[ip], dos = [3, 4, 5, 10].includes(k), cote = [6, 7, 8, 13].includes(k), assis = [9, 10, 13].includes(k), pas = k === 1 || k === 4 ? 1 : k === 2 || k === 5 ? 2 : 0, dy = pas || k === 7 || k === 8 ? 1 : 0;
@@ -217,8 +217,8 @@
   const ajouter = o => { if (gens.length < MAX) gens.push({ dx: 0, dz: 1, t: hasard() * 9, pause: hasard() * 6, allure: allure(), v: .55 + hasard() * .3, ...o }); };
   const promeneur = p => { const q = place(p); if (q) { const g = { x: q[0], z: q[1], piece: p, role: 'marche' }; versObjet(g); ajouter(g); } };
   const duo = p => { const q = place(p); if (!q) return; const a = hasard() * 6.3, n = hasard() < .4 ? 3 : 2; for (let i = 0; i < n; i++) { const b = a + i * 6.283 / n, x = q[0] + Math.cos(b) * .42, z = q[1] + Math.sin(b) * .42; if (dedans(x, z) === p) ajouter({ x, z, dx: q[0] - x, dz: q[1] - z, role: 'parle', piece: p }); } obstacles.push([...q, .75]); };
-  // Défilé : une boucle par les portes du plan. On descend le couloir, on pose devant les photographes, puis Emir Abdelkader, DjazairIA, Zighoud, et retour au couloir.
-  let horloge = 0; const SCENES_PRISES = new Set(), mobiles = [], BOUCLE = [[14.92, 7.33], [7.14, 7.33], [7.14, .97], [14.92, .97]], ALLANT = .85, POSE = 1.6;
+  // Défilé : une boucle par les portes du plan. Trajet d'Amine (26 déc. 2026) : le couloir jusqu'à Casbah, pose devant les photographes, on tourne vers Emir Abdelkader, puis DjazairIA, Zighoud, et retour au couloir.
+  let horloge = 0; const SCENES_PRISES = new Set(), mobiles = [], BOUCLE = [[14.92, 7.15], [2.76, 7.15], [2.76, .97], [14.92, .97]], ALLANT = .85, POSE = 1.6;
   const cotes = BOUCLE.map(([x, z], i) => { const [u, v] = BOUCLE[(i + 1) % 4], l = Math.hypot(u - x, v - z); return { x, z, l, dx: (u - x) / l, dz: (v - z) / l }; }), TOUR = cotes.reduce((t, c) => t + c.l, 0) / ALLANT + POSE;
   const defiler = g => {
     let t = (horloge + g.rang * TOUR / MANNEQUINS) % TOUR; g.fixe = false;
@@ -329,7 +329,7 @@
       tapis(mx, zb, xb - xa + .9, .94); tapis(mx, zh, xb - xa + .74, .74); for (const x of [xa, xb]) tapis(x, mz, .74, zb - zh + .5);
       for (let i = 0; i < 12; i++) { const x = 7.95 + i * .56; if (Math.abs(x - 10.9) > .62) m.chaise(x, zb - .98, Math.PI); if (x < 14.1) m.chaise(x, zb + .98, 0); pose('rond', C.orange, x + .28, .06, zb - .55, .1, .08, .1); pose('rond', C.orange, x + .28, .06, zb + .55, .1, .08, .1); }
       for (const s of [-1, 1]) pose('boite', C.nuit, 14.35, 1.15, zb + s * .62, .1, 2.3, .1); pose('boite', C.nuit, 14.35, 2.3, zb, .14, .12, 1.34); for (const d of [-.35, 0, .35]) pose('boite', C.orange, 14.28, 2.18, zb + d, .2, .16, .2);
-      const eclat = []; for (const d of [-.62, 0, .62]) { m.equipe.push({ x: 6.32, z: zb + .1 + d, dx: 1, dz: -d * .5 }); m.appareil(6.6, 1.05, zb + .1 + d); eclat.push([6.66, 1.12, zb + .1 + d]); }
+      const eclat = []; for (const d of [-.62, 0, .62]) { m.equipe.push({ x: 1.72, z: zb + .1 + d, dx: 1, dz: -d * .5 }); m.appareil(2, 1.05, zb + .1 + d); eclat.push([2.06, 1.12, zb + .1 + d]); }
       m.lueurs(eclat); cotes.forEach(c => { for (let d = 0; d < c.l; d += .5) m.pris.push([c.x + c.dx * d, c.z + c.dz * d, .5]); });
     },
     // Plateau de tournage dans Sefar, une journée normale autour : fond vert, projecteurs, caméra sur rails, perche, clap et retour image
