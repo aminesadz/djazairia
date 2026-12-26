@@ -82,8 +82,16 @@
     for (const x of [b.x + .03, b.x + b.l - .03]) bati.pose('boite', C.nuit, x, .95, -b.p / 2, .06, .06, b.p);
   }
   for (const p of pieces) bati.pose('boite', C.blanc, p.x + p.l / 2, -.32, p.z + p.p / 2, p.l + .3, .62, p.p + .3);
-  bati.pose('boite', C.mer, X / 2, -1.1, -5, X + 5, .3, 6);
-  for (const [x, z, k, c] of [[4, -4.4, 1, C.blanc], [13.6, -5.6, 1.5, C.orange]]) { bati.pose('boite', c, x, -.75, z, 2 * k, .4, .55 * k); bati.pose('boite', C.papier, x + .5 * k, -.4, z, .7 * k, .4, .4 * k); bati.pose('rond', C.nuit, x + .5 * k, -.1, z, .16 * k, .35, .16 * k); }
+  bati.pose('boite', C.mer, X / 2, -1.1, -7, X + 9, .3, 9.6);
+  // Les bateaux naviguent sans cesse, chacun sur sa ligne ; aux bords de la mer ils s'effacent en rapetissant. Aucun logo de compagnie.
+  const toujours = [], bateau = (z, v, x0, dessin) => {
+    const l = lot(); dessin((c, x, y, z, a, b, d) => l.pose('boite', c, x, y, z, a, b, d), (c, x, y, z, a, b, d) => l.pose('rond', c, x, y, z, a, b, d));
+    const g = l.groupe(), long = X + 8; g.children.forEach(m => m.castShadow = false); g.position.z = z; g.rotation.y = v < 0 ? Math.PI : 0; scene.add(g);
+    const f = t => { const u = ((x0 + v * t) % long + long) % long, k = Math.min(1, u / 1.6, (long - u) / 1.6); g.position.x = u - 4; g.position.y = -.95 + Math.sin(t * 1.1 + x0) * .025; g.rotation.z = Math.sin(t * .8 + x0) * .012; g.scale.setScalar(Math.max(.001, k)); }; toujours.push(f); f(0);
+  };
+  bateau(-9.9, .34, 9, (b, r) => { b(C.blanc, 0, .3, 0, 4.4, .6, 1.1); b(C.blanc, 2.35, .36, 0, .5, .48, .7); b(C.foret, 0, .1, 0, 4.42, .16, 1.12); b(C.papier, -.1, .78, 0, 3.5, .36, .9); b('#2F5D77', -.1, .8, 0, 3.52, .12, .92); b(C.blanc, .3, 1.1, 0, 2.2, .3, .75); b('#2F5D77', 1.1, 1.12, 0, .64, .12, .77); r(C.orange, -.6, 1.5, 0, .4, .6, .4); r(C.nuit, -.6, 1.82, 0, .42, .08, .42); }); // ferry
+  bateau(-7.6, -.24, 17, (b, r) => { b(C.nuit, 0, .26, 0, 4.2, .56, .95); b('#8C3B2E', 0, .05, 0, 4.22, .14, .97); [[-.9, C.orange], [-.3, '#2F5D77'], [.3, C.menthe], [.9, '#C4566B'], [1.5, '#E8C547']].forEach(([x, c], i) => { b(c, x, .7, 0, .54, .32, .8); if (i % 2) b(i > 2 ? C.orange : C.blanc, x, 1.02, 0, .54, .3, .8); }); b(C.papier, -1.65, .95, 0, .6, .85, .8); b(C.nuit, -1.62, 1.2, 0, .62, .14, .82); }); // cargo
+  for (const [z, v, x0, c] of [[-5.3, .16, 5, C.orange], [-4.5, -.13, 15, C.menthe], [-5.9, .19, 19, C.blanc]]) bateau(z, v, x0, (b, r) => { b(C.bois, 0, .16, 0, 1, .22, .42); b(c, 0, .28, 0, 1.06, .07, .46); b(C.bois, .58, .22, 0, .2, .18, .24); r('#2F5D77', -.15, .5, 0, .2, .38, .2); b('#D69A6C', -.15, .77, 0, .16, .16, .16); }); // barques
   // Cheminées et plantes, visibles sur les photos
   for (const c of plan.cheminees) { const bloc = (d, y, h, l, e, t) => c.sens === 'z' ? bati.pose('boite', t, c.x + c.vers * d, y, c.z, e, h, l) : bati.pose('boite', t, c.x, y, c.z + c.vers * d, l, h, e); bloc(.3, .55, 1.1, 1.5, .38, c.couleur); bloc(.47, .42, .75, .85, .08, C.nuit); }
   const plante = (x, z) => { bati.pose('rond', '#7A4438', x, .2, z, .34, .4, .34); for (const [i, j, h] of [[0, 0, .85], [.16, .1, .65], [-.14, .12, .7], [.02, -.17, .6]]) bati.pose('boule', '#3E7D4F', x + i, h, z + j, .34, .5, .34); };
@@ -132,6 +140,16 @@
     scene.add(accrocher(liste));
   }
 
+  // Ascenseur sur le palier, face à l'entrée. L'entrée est celle du plan, en face de la porte de Zighoud ; la place de l'ascenseur est indicative.
+  const PALIER = pieces.find(p => p.id === 'palier'), ASC = { x: 14.89, z: PALIER.z + PALIER.p + .85, bas: -4.4, haut: 2.9, y: 0 }, cabine = new T.Group();
+  {
+    const cage = lot(), k = .78; for (const i of [-1, 1]) for (const j of [-1, 1]) cage.pose('boite', C.nuit, ASC.x + i * k, .1, ASC.z + j * k, .08, 10, .08);
+    for (const y of [5, 2.1, -1.4, -4.85]) { for (const i of [-1, 1]) { cage.pose('boite', C.nuit, ASC.x + i * k, y, ASC.z, .09, .09, 1.6); cage.pose('boite', C.nuit, ASC.x, y, ASC.z + i * k, 1.6, .09, .09); } } cage.pose('boite', C.orange, ASC.x, 5.12, ASC.z, 1.7, .1, 1.7);
+    scene.add(cage.groupe());
+    const c = lot(); c.pose('boite', C.orange, 0, -.04, 0, 1.4, .1, 1.4); c.pose('boite', C.papier, 0, .45, .66, 1.36, .9, .05); for (const i of [-1, 1]) { c.pose('boite', C.orange, i * .67, .9, 0, .05, .05, 1.36); c.pose('boite', C.nuit, i * .67, .95, .66, .06, 1.9, .06); } c.pose('boite', C.papier, 0, 1.92, 0, 1.4, .06, 1.4);
+    const g = c.groupe(); g.children.forEach(m => m.castShadow = false); cabine.add(g); const v = new T.Mesh(FORMES.boite, verre); v.scale.set(1.5, 9.9, .02); v.position.set(ASC.x, .1, ASC.z + .8); scene.add(v); cabine.position.set(ASC.x, 0, ASC.z); scene.add(cabine);
+  }
+
   // Personnages en pixel art : 16 x 24 points, tous sur une planche, dessinés en une seule fois.
   // Poses : 0 debout, 1-2 marche, 3 de dos, 4-5 marche de dos, 6-7-8 de côté, 9 assis, 10 assis de dos, 11 parle, 12 présente, 13 assis de côté
   const PEAUX = ['#F0C49C', '#D69A6C', '#A8693F'], POSES = 14;
@@ -140,7 +158,10 @@
     [0, '#6B4226', 'chignon', '#E8C547', C.nuit, ''], [1, '#2A1D17', 'court', '#F8F9F5', '#5A4632', 'cravate'], [1, '#C4566B', 'voile', C.papier, '#6E1E2B', ''], [2, '#1B1411', 'court', '#C4566B', '#2B3440', 'badge'],
     [0, '#B9B4AA', 'court', '#4B5A63', '#2B3440', 'lunettes'], [1, C.foret, 'voile', C.orange, '#2B3440', 'badge'], [2, '#1B1411', 'chignon', '#8ED0E4', '#3B4A57', ''],
     [1, '#1B1411', 'boucles', '#F8F9F5', '#1E8A4C', 'maillot'], // l'entrepreneur en maillot vert et blanc, sans logo
+    // Mannequins du défilé
+    [1, '#1B1411', 'chignon', C.orange, '#B8641A', 'robe'], [2, '#17110E', 'long', '#F8F9F5', '#D9D2C3', 'robe'], [0, '#6B4226', 'court', C.nuit, '#0D1F1B', 'manteau'], [1, C.menthe, 'voile', C.menthe, '#1F8F68', 'robe'], [2, '#1B1411', 'boucles', '#6E1E2B', '#4A121C', 'manteau'],
   ];
+  const ORATEUR = 11, TENUES = 5, MANNEQUINS = 8; // rangs dans ALLURES : la foule avant l'orateur, les tenues du défilé après
   const [gp, texGens] = planche(POSES * 16, ALLURES.length * 24); texGens.generateMipmaps = false; texGens.minFilter = T.NearestFilter;
   ALLURES.forEach(([ip, chev, coif, haut, bas, detail], j) => { for (let k = 0; k < POSES; k++) {
     const peau = PEAUX[ip], dos = [3, 4, 5, 10].includes(k), cote = [6, 7, 8, 13].includes(k), assis = [9, 10, 13].includes(k), pas = k === 1 || k === 4 ? 1 : k === 2 || k === 5 ? 2 : 0, dy = pas || k === 7 || k === 8 ? 1 : 0;
@@ -154,6 +175,8 @@
     r(haut, cote ? 5 : 4, y0 + 9, cote ? 6 : 8, 7);
     if (cote) { const av = k === 7 ? 2 : k === 8 ? -2 : assis ? 2 : 0; r(haut, 7, y0 + 10, 2, 3); r(peau, 7 + av, y0 + 13, 2, 2); }
     else { const leve = k === 11 || k === 12; r(haut, 3, y0 + 10, 1, 4); r(peau, 3, y0 + 14 - (pas === 1 ? 1 : 0), 1, 2); if (leve) { r(haut, 12, y0 + 9, 2, 2); r(peau, k === 12 ? 14 : 13, y0 + 6, 1 + (k === 12), 3); } else { r(haut, 12, y0 + 10, 1, 4); r(peau, 12, y0 + 14 - (pas === 2 ? 1 : 0), 1, 2); } }
+    if (detail === 'robe') { const v = pas === 1 || k === 7 ? -1 : pas === 2 || k === 8 ? 1 : 0; r(haut, cote ? 5 : 4, 16, cote ? 6 : 8, 3); r(haut, (cote ? 4 : 3) + Math.min(v, 0), 19, (cote ? 8 : 10) + Math.abs(v), 3); r(bas, (cote ? 4 : 3) + Math.min(v, 0), 21, (cote ? 8 : 10) + Math.abs(v), 1); r(bas, cote ? 5 : 4, y0 + 13, cote ? 6 : 8, 1); }
+    if (detail === 'manteau') { r(haut, cote ? 5 : 3, 15, cote ? 6 : 10, 5); if (!cote && !dos) { r('#F3E3C3', 7, y0 + 9, 2, 9); } r(C.orange, cote ? 6 : 4, y0 + 9, cote ? 4 : 8, 1); }
     if (detail === 'maillot') { r('#1E8A4C', cote ? 5 : 4, y0 + 9, cote ? 6 : 8, 1); r('#1E8A4C', cote ? 5 : 3, y0 + 13, cote ? 6 : 10, 1); if (dos) { r('#1E8A4C', 7, y0 + 10, 1, 3); r('#1E8A4C', 9, y0 + 10, 1, 3); } }
     if (!dos && !cote) { if (detail === 'cravate') r(C.orange, 7, y0 + 9, 2, 5); if (detail === 'badge') { r('#F8F9F5', 9, y0 + 11, 2, 2); r(C.foret, 10, y0 + 9, 1, 2); } }
     // tête
@@ -181,26 +204,57 @@
 
   // Déplacements : on marche en ligne droite dans une pièce, et on change de pièce par les portes du plan
   let gens = [], obstacles = [], graine = 7; const hasard = () => (graine = graine * 16807 % 2147483647) / 2147483647;
-  const dedans = (x, z) => pieces.find(p => x > p.x && x < p.x + p.l && z > p.z && z < p.z + p.p), marchable = p => p && (p.nom || p.aile || p.disposition === 'hall' || p.id.startsWith('passage'));
+  const dedans = (x, z) => pieces.find(p => x > p.x && x < p.x + p.l && z > p.z && z < p.z + p.p), marchable = p => p && (p.nom || p.aile || p.disposition === 'hall' || p.id.startsWith('passage') || p === PALIER);
   const portes = plan.ouvertures.filter(o => o.type !== 'fenetre').flatMap(o => { const k = o.l > 2 ? 0 : .42, s = o.sens === 'x', a = [o.x - (s ? 0 : .42), o.z - (s ? .42 : 0)], b = [o.x + (s ? 0 : .42), o.z + (s ? .42 : 0)], A = dedans(...a), B = dedans(...b); return marchable(A) && marchable(B) ? [{ de: A, vers: B, a, b }, { de: B, vers: A, a: b, b: a }] : []; });
   const degage = (x1, z1, x2, z2) => { const l = Math.hypot(x2 - x1, z2 - z1), n = Math.ceil(l / .15); for (let k = 1; k <= n; k++) { const x = x1 + (x2 - x1) * k / n, z = z1 + (z2 - z1) * k / n; if (obstacles.some(([a, b, r]) => Math.hypot(a - x, b - z) < r)) return false; } return true; };
   const place = p => { for (let k = 0; k < 40; k++) { const x = p.x + .45 + hasard() * (p.l - .9), z = p.z + .45 + hasard() * (p.p - .9); if (!obstacles.some(([a, b, r]) => Math.hypot(a - x, b - z) < r + .1) && !gens.some(g => g.but ? Math.hypot(g.but[0] - x, g.but[1] - z) < .55 : Math.hypot(g.x - x, g.z - z) < .55)) return [x, z]; } };
   const versObjet = g => { let m, d = 1.6; for (const [x, z, r] of obstacles) { const e = Math.hypot(x - g.x, z - g.z); if (r > .3 && e < d) { d = e; m = [x, z]; } } if (m) { g.dx = m[0] - g.x; g.dz = m[1] - g.z; } };
   const partir = g => {
-    const p = g.piece; if (hasard() < .45) { const issues = portes.filter(o => o.de === p && degage(g.x, g.z, ...o.a)); const o = issues[Math.floor(hasard() * issues.length)]; if (o) { g.file = [o.a, o.b]; g.piece = o.vers; g.but = g.file.shift(); return; } }
+    const p = g.piece; if (hasard() < .45) { const issues = portes.filter(o => o.de === p && o.vers !== PALIER && degage(g.x, g.z, ...o.a)); const o = issues[Math.floor(hasard() * issues.length)]; if (o) { g.file = [o.a, o.b]; g.piece = o.vers; g.but = g.file.shift(); return; } }
     for (let k = 0; k < 6; k++) { const q = place(p); if (q && degage(g.x, g.z, ...q)) { g.but = q; g.file = []; return; } } g.pause = 1 + hasard() * 2;
   };
-  let nAllure = 0; const allure = () => (nAllure = nAllure + 1) % (ALLURES.length - 1);
+  let nAllure = 0; const allure = () => (nAllure = nAllure + 1) % ORATEUR;
   const ajouter = o => { if (gens.length < MAX) gens.push({ dx: 0, dz: 1, t: hasard() * 9, pause: hasard() * 6, allure: allure(), v: .55 + hasard() * .3, ...o }); };
   const promeneur = p => { const q = place(p); if (q) { const g = { x: q[0], z: q[1], piece: p, role: 'marche' }; versObjet(g); ajouter(g); } };
   const duo = p => { const q = place(p); if (!q) return; const a = hasard() * 6.3, n = hasard() < .4 ? 3 : 2; for (let i = 0; i < n; i++) { const b = a + i * 6.283 / n, x = q[0] + Math.cos(b) * .42, z = q[1] + Math.sin(b) * .42; if (dedans(x, z) === p) ajouter({ x, z, dx: q[0] - x, dz: q[1] - z, role: 'parle', piece: p }); } obstacles.push([...q, .75]); };
+  // Défilé : une boucle par les portes du plan. On descend le couloir, on pose devant les photographes, puis Emir Abdelkader, DjazairIA, Zighoud, et retour au couloir.
+  let horloge = 0; const SCENES_PRISES = new Set(), mobiles = [], BOUCLE = [[14.92, 7.33], [7.14, 7.33], [7.14, .97], [14.92, .97]], ALLANT = .85, POSE = 1.6;
+  const cotes = BOUCLE.map(([x, z], i) => { const [u, v] = BOUCLE[(i + 1) % 4], l = Math.hypot(u - x, v - z); return { x, z, l, dx: (u - x) / l, dz: (v - z) / l }; }), TOUR = cotes.reduce((t, c) => t + c.l, 0) / ALLANT + POSE;
+  const defiler = g => {
+    let t = (horloge + g.rang * TOUR / MANNEQUINS) % TOUR; g.fixe = false;
+    for (const [i, c] of cotes.entries()) {
+      if (i === 1) { if (t < POSE) { g.x = c.x; g.z = c.z; g.dx = -1; g.dz = t > .9 ? .8 : .1; g.fixe = true; return; } t -= POSE; }
+      const d = t * ALLANT; if (d < c.l) { g.x = c.x + c.dx * d; g.z = c.z + c.dz * d; g.dx = c.dx; g.dz = c.dz; return; } t -= c.l / ALLANT;
+    }
+  };
+  // Le trajet d'une pièce à l'autre, porte par porte
+  const trajet = (de, vers) => { const vus = new Map([[de, []]]), file = [de]; while (file.length) { const p = file.shift(); if (p === vers) return vus.get(p); for (const o of portes) if (o.de === p && !vus.has(o.vers)) { vus.set(o.vers, [...vus.get(p), o.a, o.b]); file.push(o.vers); } } return null; };
+  // Un tour d'ascenseur : montée avec des visiteurs, sortie vers les salles, entrée de ceux qui repartent, passage à l'étage du dessus, descente
+  const CYCLE = 25, douce = k => k * k * (3 - 2 * k); let tourAsc = 0, etape = 0, defileEnCours = false;
+  const ascenseur = dt => {
+    tourAsc += dt; const t = tourAsc % CYCLE, { bas, haut } = ASC; ASC.y = t < 5 ? bas * (1 - douce(t / 5)) : t < 14 ? 0 : t < 17 ? haut * douce((t - 14) / 3) : t < 18 ? haut : t < 24 ? haut + (bas - haut) * douce((t - 18) / 6) : bas; cabine.position.y = ASC.y;
+    const cases = [[-.36, -.2], [.36, -.15], [0, .3]], e = t < 5 ? 0 : t < 10.5 ? 1 : t < 14 ? 2 : 3; for (const g of gens) if (g.role === 'monte') g.y = ASC.y + .02;
+    if (e === etape) return; etape = e;
+    if (e === 0) { // en bas : les partants quittent la scène, trois visiteurs montent, trois autres se dirigent vers la sortie
+      gens = gens.filter(g => !(g.role === 'monte' && g.part)); if (gens.length > MAX - 4) return;
+      for (const [x, z] of cases) ajouter({ x: ASC.x + x, z: ASC.z + z, y: ASC.y, dx: 0, dz: -1, role: 'monte', piece: PALIER });
+      const loin = g => g.piece?.disposition === 'hall' ? 0 : g.piece ? Math.hypot(g.x - ASC.x, g.z - ASC.z) : 99;
+      gens.filter(g => (g.role === 'marche' && !g.but || g.regarde) && !g.part && loin(g) < 14).sort((p, q) => loin(p) - loin(q)).slice(0, 3).forEach((g, i) => { const f = trajet(g.piece, PALIER); if (!f) return; g.role = 'marche'; g.regarde = false; g.part = true; g.pause = 0; g.fin = [0, 1]; g.file = [...f, [ASC.x - .85 + i * .3 - .1, PALIER.z + 1.1 + i * .42]]; g.but = g.file.shift(); });
+    }
+    if (e === 1) gens.filter(g => g.role === 'monte').forEach((g, i) => { // en haut : ils sortent, entrent dans l'incubateur et se répartissent
+      const salles = pieces.filter(p => p.nom && (!SCENES_PRISES.has(p.id))), but = defileEnCours ? pieces.find(p => p.disposition === 'hall') : salles[Math.floor(hasard() * salles.length)], f = trajet(PALIER, but);
+      g.role = 'marche'; g.y = 0; g.pause = i * .7 + .1; g.piece = but; g.file = [[ASC.x + .35, PALIER.z + PALIER.p - .3], ...f, ...(defileEnCours ? [[15.85, 6.45 + i * .8]] : [place(but)].filter(Boolean))]; g.but = g.file.shift(); if (defileEnCours) { g.fin = [-1, 0]; g.regarde = true; }
+    });
+    if (e === 2) gens.filter(g => g.part && g.role === 'attend').slice(0, 3).forEach((g, i) => { g.role = 'marche'; g.fin = 'cabine'; g.file = [[ASC.x + cases[i][0], ASC.z + cases[i][1]]]; g.but = [ASC.x, PALIER.z + PALIER.p - .25]; });
+  };
   const avancer = dt => {
+    horloge += dt; for (const f of toujours) f(horloge); for (const f of mobiles) f(horloge); ascenseur(dt);
     for (const g of gens) {
-      g.t += dt; if (g.role !== 'marche') continue;
+      g.t += dt; if (g.role === 'defile') { defiler(g); continue; } if (g.role !== 'marche') continue;
       if (g.pause > 0) { g.pause -= dt; continue; }
       if (!g.but) { partir(g); if (!g.but) continue; }
       const ex = g.but[0] - g.x, ez = g.but[1] - g.z, d = Math.hypot(ex, ez), pas = g.v * dt;
-      if (d <= pas) { g.x = g.but[0]; g.z = g.but[1]; g.but = g.file.shift(); if (!g.but) { if (hasard() < .75) { g.pause = 2 + hasard() * 6; versObjet(g); } } }
+      if (d <= pas) { g.x = g.but[0]; g.z = g.but[1]; g.but = g.file.shift(); if (!g.but && g.fin) { g.role = g.fin === 'cabine' ? 'monte' : 'attend'; [g.dx, g.dz] = g.fin === 'cabine' ? [0, -1] : g.fin; g.fin = null; } else if (!g.but) { if (hasard() < .75) { g.pause = 2 + hasard() * 6; versObjet(g); } } }
       else { g.dx = ex; g.dz = ez; g.x += ex / d * pas; g.z += ez / d * pas; }
     }
   };
@@ -210,11 +264,12 @@
     gens.forEach((g, i) => {
       const l = Math.hypot(g.dx, g.dz) || 1, face = (g.dx * sa + g.dz * ca) / l, lat = (g.dx * ca - g.dz * sa) / l, dos = face < -.35, cote = Math.abs(lat) > .8, marche = g.role === 'marche' && !(g.pause > 0) && g.but, f = Math.floor(g.t * 6) % 4; let k;
       if (g.role === 'assis') k = cote ? 13 : dos ? 10 : 9;
-      else if (marche) k = cote ? [6, 7, 6, 8][f] : (dos ? 3 : 0) + [0, 1, 0, 2][f];
+      else if (g.role === 'filme' || g.role === 'monte' || g.role === 'attend') k = cote ? 6 : dos ? 3 : 0;
+      else if (marche || g.role === 'defile' && !g.fixe) k = cote ? [6, 7, 6, 8][f] : (dos ? 3 : 0) + [0, 1, 0, 2][f];
       else if (g.role === 'parle') k = Math.sin(g.t * .9) > .1 && f % 2 ? (dos ? 3 : 11) : cote ? 6 : dos ? 3 : 0;
       else if (g.role === 'presente') k = Math.floor(g.t * 1.4) % 3 ? 12 : 11;
       else k = cote ? 6 : dos ? 3 : 0;
-      lieu.setXYZ(i, g.x, g.role === 'assis' ? .16 : .02, g.z); dessin.setXYZ(i, k, g.allure, lat < 0 ? -1 : 1);
+      lieu.setXYZ(i, g.x, g.role === 'monte' ? g.y : g.role === 'assis' ? .16 : g.role === 'defile' ? .06 : .02, g.z); dessin.setXYZ(i, k, g.allure, lat < 0 ? -1 : 1);
     });
     foule.count = gens.length; lieu.needsUpdate = dessin.needsUpdate = true;
   };
@@ -226,11 +281,25 @@
     const table = (x, z, w, d) => { l.pose('boite', '#FFFFFF', x, .74, z, w, .05, d); for (const i of [-1, 1]) for (const j of [-1, 1]) l.pose('boite', C.bois, x + i * (w / 2 - .06), .36, z + j * (d / 2 - .06), .06, .72, .06); pris.push([x, z, Math.hypot(w, d) / 2]); };
     const mange = (x, z) => { l.pose('rond', C.blanc, x, .55, z, .62, 1.1, .62); l.pose('rond', C.foret, x, 1.11, z, .72, .04, .72); l.pose('rond', C.orange, x, 1.2, z, .1, .16, .1); pris.push([x, z, .5]); };
     const buffet = p => { const x = p.x + p.l - 1.65, z = p.z + .45, vert = '#3F5650'; l.pose('boite', vert, x, .45, z, 2.9, .9, .6); l.pose('boite', C.nuit, x, .92, z, 2.94, .05, .64); l.pose('boite', vert, x + .35, .5, z + 1.45, 2.2, 1, .5); l.pose('boite', C.nuit, x + .35, 1.02, z + 1.45, 2.26, .05, .56); for (let i = 0; i < 5; i++) l.pose('rond', i % 2 ? C.orange : C.menthe, x - .45 + i * .4, 1.09, z + 1.45, .28, .08, .28); pris.push([x - .8, z + .7, 1.1], [x + .3, z + .7, 1.1], [x + 1, z + .7, 1.1]); };
-    return { l, chaise, table, mange, buffet, pris, sieges, cadres };
+    // Appareil photo, caméra sur rails, clap et lueurs d'appareils : le petit matériel du défilé et du tournage
+    const extra = new T.Group(), equipe = [], boite = (g, c, x, y, z, a, b, d) => { const n = new T.Mesh(FORMES.boite, new T.MeshLambertMaterial({ color: c })); n.position.set(x, y, z); n.scale.set(a, b, d); g.add(n); return n; };
+    const appareil = (x, y, z) => { l.pose('boite', C.nuit, x, y, z, .24, .16, .1); l.pose('boite', '#6B7772', x, y, z - .09, .1, .1, .1); };
+    const chariot = (x, z, op) => {
+      const g = new T.Group(); boite(g, '#6B7772', 0, .13, 0, .7, .08, .56); for (const [i, j] of [[-.2, .15], [.2, .15], [0, -.2]]) boite(g, C.nuit, i, .6, j, .05, .95, .05); boite(g, C.nuit, 0, 1.18, 0, .3, .3, .56); boite(g, '#6B7772', 0, 1.2, -.38, .2, .2, .22); boite(g, C.orange, 0, 1.38, .1, .1, .1, .3); boite(g, '#D52B1E', .16, 1.28, .2, .03, .06, .06);
+      g.position.set(x, 0, z); extra.add(g); mobiles.push(t => { const d = Math.sin(t * .4) * 1.15; g.position.x = x + d; op.x = x + d; });
+    };
+    const clap = (x, y, z) => {
+      const g = new T.Group(); boite(g, C.nuit, 0, 0, 0, .42, .28, .04); boite(g, '#F8F9F5', 0, -.02, .025, .34, .03, .01); const h = new T.Group(); h.position.set(-.21, .16, 0); for (let i = 0; i < 6; i++) boite(h, i % 2 ? '#F8F9F5' : C.nuit, .035 + i * .07, .03, 0, .07, .06, .05); g.add(h);
+      g.position.set(x, y, z); h.rotation.z = .45; extra.add(g); mobiles.push(t => { const k = t % 7; h.rotation.z = k < .25 ? .45 * (1 - k / .25) : k < 1.2 ? 0 : Math.min(.45, (k - 1.2) * .5); });
+    };
+    // Lueurs douces, jamais plus d'une toutes les deux secondes : aucun clignotement rapide
+    const lueurs = l3 => l3.forEach(([x, y, z], i) => { const n = new T.Mesh(FORMES.boule, new T.MeshBasicMaterial({ color: '#FFFBE8', transparent: true, opacity: 0, depthWrite: false })); n.position.set(x, y, z); extra.add(n); mobiles.push(t => { const k = (t + i * 2.3) % 6.9; n.material.opacity = k < 1 ? Math.sin(k * Math.PI) * .7 : 0; n.visible = k < 1; n.scale.setScalar(.3 + k * .5); }); n.visible = false; });
+    return { l, chaise, table, mange, buffet, pris, sieges, cadres, extra, equipe, appareil, chariot, clap, lueurs };
   };
   const AMBIANCES = {
-    reunion: m => {
+    reunion: (m, sauf) => {
       for (const p of pieces) {
+        if (p.id === sauf) continue;
         const cx = p.x + p.l / 2, cz = p.z + p.p / 2;
         if (p.disposition === 'rangees') { const col = p.l < 8 ? 9 : 10, e = p.l < 8 ? .58 : .66; for (let i = 0; i < p.places; i++) m.chaise(cx + (i % col - (col - 1) / 2) * e + (i % col < col / 2 ? -.15 : .15), p.z + 1.75 + Math.floor(i / col) * .82, 0); m.l.pose('boite', '#FFFFFF', cx, 1.05, p.z + .3, 2.4, 1.2, .06); }
         if (p.disposition === 'u') { const n = p.places, fond = n % 2 ? 7 : p.l < 5.5 ? 4 : 6, cote = (n - fond) / 2, pas = Math.min(.62, (p.p - 1.7) / cote), larg = fond * .6, z0 = cz - cote * pas / 2 - .35; for (let i = 0; i < cote; i++) for (const s of [-1, 1]) m.chaise(cx + s * (larg / 2 + .5), z0 + (i + .5) * pas, s * Math.PI / 2); for (const s of [-1, 1]) m.table(cx + s * (larg / 2 - .1), cz - .35, .7, cote * pas); m.table(cx, z0 + cote * pas + .2, larg + .5, .7); for (let i = 0; i < fond; i++) m.chaise(cx + (i - (fond - 1) / 2) * .6, z0 + cote * pas + .85, 0); }
@@ -239,8 +308,9 @@
         if (p.disposition === 'buffet') { m.buffet(p); m.mange(cx - .9, cz + 1.4); m.mange(cx + 1, cz + 1.4); }
       }
     },
-    reception: m => {
+    reception: (m, sauf) => {
       pieces.forEach(p => {
+        if (p.id === sauf) return;
         if (p.disposition === 'buffet') m.buffet(p);
         if (p.nom && p.disposition !== 'buffet') { const n = p.l > 9 ? 4 : p.l > 8 ? 3 : p.l > 5 ? 2 : 1; for (let i = 0; i < n; i++) m.mange(p.x + p.l * (i + 1) / (n + 1) - (n === 1 ? .5 : 0), p.z + p.p * (i % 2 ? .66 : .36)); }
       });
@@ -252,32 +322,63 @@
         else if (p.nom) { const n = p.l > 9 ? 3 : p.l > 5 ? 2 : 1; for (let j = 0; j < n; j++) { const x = p.x + p.l * (j + 1) / (n + 1), z = p.z + p.p * .48; m.l.pose('boite', C.blanc, x, .85, z, .14, 1.7, 2.2); m.pris.push([x, z - .7, .5], [x, z + .7, .5], [x, z, .5]); for (const s of [-1, 1]) for (const d of [-.52, .52]) m.cadres.push([x + s * .085, z + d, [s, 0], i++]); } }
       });
     },
+    // Défilé de mode (Amine, 26 déc. 2026) : dans le couloir, public assis de chaque côté, puis de salle en salle par les portes communicantes du plan
+    defile: m => {
+      AMBIANCES.reception(m, 'zighoud'); m.mange(15.75, 3.9);
+      const pose = m.l.pose, [[xb, zb], [xa], [, zh]] = BOUCLE, mx = (xa + xb) / 2, mz = (zb + zh) / 2, tapis = (x, z, l, p) => { pose('boite', C.nuit, x, .02, z, l, .03, p); pose('boite', C.blanc, x, .035, z, l - .12, .03, p - .12); };
+      tapis(mx, zb, xb - xa + .9, .94); tapis(mx, zh, xb - xa + .74, .74); for (const x of [xa, xb]) tapis(x, mz, .74, zb - zh + .5);
+      for (let i = 0; i < 12; i++) { const x = 7.95 + i * .56; if (Math.abs(x - 10.9) > .62) m.chaise(x, zb - .98, Math.PI); if (x < 14.1) m.chaise(x, zb + .98, 0); pose('rond', C.orange, x + .28, .06, zb - .55, .1, .08, .1); pose('rond', C.orange, x + .28, .06, zb + .55, .1, .08, .1); }
+      for (const s of [-1, 1]) pose('boite', C.nuit, 14.35, 1.15, zb + s * .62, .1, 2.3, .1); pose('boite', C.nuit, 14.35, 2.3, zb, .14, .12, 1.34); for (const d of [-.35, 0, .35]) pose('boite', C.orange, 14.28, 2.18, zb + d, .2, .16, .2);
+      const eclat = []; for (const d of [-.62, 0, .62]) { m.equipe.push({ x: 6.32, z: zb + .1 + d, dx: 1, dz: -d * .5 }); m.appareil(6.6, 1.05, zb + .1 + d); eclat.push([6.66, 1.12, zb + .1 + d]); }
+      m.lueurs(eclat); cotes.forEach(c => { for (let d = 0; d < c.l; d += .5) m.pris.push([c.x + c.dx * d, c.z + c.dz * d, .5]); });
+    },
+    // Plateau de tournage dans Sefar, une journée normale autour : fond vert, projecteurs, caméra sur rails, perche, clap et retour image
+    tournage: m => {
+      AMBIANCES.reunion(m, 'sefar');
+      const p = pieces.find(q => q.id === 'sefar'), x = p.x + p.l / 2, z = p.z + .55, pose = m.l.pose;
+      pose('boite', C.menthe, x, 1.05, z, 3.6, 2.1, .06); pose('boite', C.menthe, x, .03, z + .95, 3.6, .03, 1.9); for (const s of [-1, 1]) pose('boite', C.nuit, x + s * 1.84, 1.1, z, .07, 2.2, .07);
+      m.chaise(x - .6, z + 1.05, Math.PI - .25); m.chaise(x + .6, z + 1.05, Math.PI + .25); pose('rond', C.foret, x, .25, z + 1.25, .42, .5, .42); pose('rond', C.orange, x, .56, z + 1.25, .1, .14, .1);
+      for (const s of [-1, 1]) { const lx = x + s * 2.35, lz = z + 1.9; pose('boite', C.nuit, lx, .95, lz, .06, 1.9, .06); for (const t of [0, 1.05, 2.1]) pose('boite', C.nuit, lx, .06, lz, .7, .05, .05, t); pose('boite', C.nuit, lx, 1.9, lz, .72, .62, .2, -s * .7); pose('boite', '#FFF3D0', lx - s * .1, 1.9, lz - .12, .64, .54, .12, -s * .7); m.pris.push([lx, lz, .5]); }
+      const zr = z + 3.5; for (const d of [-.22, .22]) pose('boite', '#8FA39C', x, .05, zr + d, 3.6, .06, .06); for (let i = 0; i < 9; i++) pose('boite', C.bois, x - 1.7 + i * .425, .025, zr, .1, .05, .62);
+      m.pris.push([x - 1.2, zr, .7], [x, zr, .8], [x + 1.2, zr, .7], [x, z + 1.2, 1.9]);
+      const op = { x, z: zr + .62, dx: 0, dz: -1, role: 'filme' }; m.equipe.push(op); m.chariot(x, zr, op);
+      const bx = x - 1.75, bz = z + 2.35; m.equipe.push({ x: bx, z: bz, dx: 1, dz: -.8, role: 'presente' }); pose('boite', C.nuit, bx + .75, 1.72, bz - .5, 1.75, .05, .05, .58); pose('boite', '#6B7772', bx + 1.45, 1.62, bz - .96, .3, .14, .14, .58); // perche
+      const cx = x + 1.5, cz = z + 2.45; m.equipe.push({ x: cx, z: cz, dx: -.6, dz: -1, role: 'debout' }); m.clap(cx - .3, .95, cz - .12);
+      const tx = x + 1.7, tz = zr + 1.5; m.table(tx, tz, 1.3, .6); pose('boite', C.nuit, tx - .25, 1.02, tz, .56, .36, .05); pose('boite', C.menthe, tx - .25, 1.02, tz + .03, .48, .28, .02); m.chaise(tx - .25, tz + .62, 0); m.chaise(tx + .4, tz + .62, 0);
+      m.equipe.push({ x: x - 1.6, z: zr + 1.3, dx: .6, dz: -1, role: 'debout' }, { x: x - 2.1, z: zr + 1.45, dx: .8, dz: -1, role: 'debout' });
+    },
   };
+  // Le défilé et le tournage occupent une partie de l'espace : le plan s'en approche
+  const SCENES = { defile: 'hall', tournage: 'sefar' }, CADRE = { x: 3.4, z: .2, l: 12.8, p: 8.8 };
   // Qui fait quoi selon l'ambiance
   const peupler = (nom, m) => {
-    gens = []; graine = 7; nAllure = 0; obstacles = [...m.pris]; const orateur = ALLURES.length - 1;
-    const orateurs = nom === 'reunion' ? [['sefar', .72, .9], ['emir', .5, .14], ['casbah', .5, .12]] : nom === 'reception' ? [['emir', .5, .16]] : [];
+    gens = []; graine = 7; nAllure = 0; obstacles = [...m.pris]; const orateur = ORATEUR;
+    const orateurs = nom === 'reunion' ? [['sefar', .72, .9], ['emir', .5, .14], ['casbah', .5, .12]] : nom === 'tournage' ? [['emir', .5, .14], ['casbah', .5, .12]] : nom === 'reception' ? [['emir', .5, .16]] : [];
     for (const [id, u, v] of orateurs) { const p = pieces.find(q => q.id === id), z = id === 'sefar' ? p.z + .95 : p.z + p.p * v; ajouter({ x: p.x + p.l * u, z, role: 'presente', piece: p, ...(id === (nom === 'reunion' ? 'sefar' : 'emir') && { allure: orateur }) }); obstacles.push([p.x + p.l * u, z, .6]); }
-    for (const [x, z, dx, dz] of m.sieges) { if (hasard() < (dedans(x, z)?.disposition === 'bureau' ? .5 : .68)) ajouter({ x: x + dx * .04, z: z + dz * .04, dx, dz, role: 'assis' }); obstacles.push([x, z, .34]); }
+    const salle = SCENES[nom]; SCENES_PRISES.clear(); if (salle) SCENES_PRISES.add(salle); defileEnCours = nom === 'defile'; tourAsc = 0; etape = 3; ASC.y = ASC.bas;
+    for (const o of m.equipe) { const g = { piece: dedans(o.x, o.z), role: 'filme', ...o }; ajouter(g); obstacles.push([o.x, o.z, .45]); if (o.role === 'filme') { const vrai = gens[gens.length - 1]; Object.defineProperty(vrai, 'x', { get: () => o.x }); } }
+    if (nom === 'defile') for (let i = 0; i < MANNEQUINS; i++) { ajouter({ x: 0, z: 0, role: 'defile', rang: i, allure: ORATEUR + 1 + i % TENUES }); defiler(gens[gens.length - 1]); }
+    for (const [x, z, dx, dz] of m.sieges) { const q = dedans(x, z); if (hasard() < (q?.disposition === 'bureau' ? .5 : q?.id === salle ? .97 : .68)) ajouter({ x: x + dx * .04, z: z + dz * .04, dx, dz, role: 'assis' }); obstacles.push([x, z, .34]); }
     for (const p of pieces) {
-      const hall = p.disposition === 'hall', s = p.l * p.p; if (!p.nom && !hall) continue;
-      const [d, n] = nom === 'reunion' ? [hall ? 2 : 0, hall ? 4 : p.disposition === 'buffet' ? 3 : 0] : nom === 'reception' ? [Math.round(s / 16), Math.max(2, Math.round(s / 9))] : [hall ? 1 : Math.round(s / 34), Math.max(2, Math.round(s / 9))];
+      const hall = p.disposition === 'hall', s = p.l * p.p; if (!p.nom && !hall || p.id === salle) continue;
+      const [d, n] = nom === 'reunion' || nom === 'tournage' ? [hall ? 2 : 0, hall ? 4 : p.disposition === 'buffet' ? 3 : 0] : nom === 'reception' || nom === 'defile' ? [Math.round(s / 16), Math.max(2, Math.round(s / 9))] : [hall ? 1 : Math.round(s / 34), Math.max(2, Math.round(s / 9))];
       for (let i = 0; i < d; i++) duo(p); for (let i = 0; i < n; i++) promeneur(p);
     }
   };
-  let decor, toiles;
+  let decor, toiles, extra;
   const ambiance = nom => {
     if (decor) { scene.remove(decor); decor.children.forEach(m => m.dispose()); }
-    const m = meubles(); for (const p of pieces) if (p.disposition === 'bureau') { const x = p.x + p.l / 2, z = p.z + p.p / 2; m.table(x, z, 1.8, .8); m.chaise(x, z + .7, 0); m.chaise(x, z - .7, Math.PI); } AMBIANCES[nom](m); decor = m.l.groupe(); scene.add(decor);
-    if (toiles) { scene.remove(toiles); toiles.geometry.dispose(); toiles = null; } if (m.cadres.length) scene.add(toiles = accrocher(m.cadres, .95, 1)); peupler(nom, m);
+    if (extra) { scene.remove(extra); extra.traverse(n => n.material?.dispose()); } mobiles.length = 0;
+    const m = meubles(); for (const p of pieces) if (p.disposition === 'bureau') { const x = p.x + p.l / 2, z = p.z + p.p / 2; m.table(x, z, 1.8, .8); m.chaise(x, z + .7, 0); m.chaise(x, z - .7, Math.PI); } AMBIANCES[nom](m); decor = m.l.groupe(); scene.add(decor); scene.add(extra = m.extra); extra.traverse(n => n.castShadow = n.isMesh && !n.material.transparent);
+    if (toiles) { scene.remove(toiles); toiles.geometry.dispose(); toiles = null; } if (m.cadres.length) scene.add(toiles = accrocher(m.cadres, .95, 1)); peupler(nom, m); if (calme) { cabine.position.y = 0; } else ascenseur(.01); mobiles.forEach(f => f(horloge));
     zone.querySelectorAll('[data-ambiance]').forEach(x => x.setAttribute('aria-pressed', x.dataset.ambiance === nom)); rendu.shadowMap.needsUpdate = true; dessiner();
   };
 
   // Caméra : elle vise tout l'espace ou une pièce
-  const vue = { x: 0, z: 0, d: 40, a: 0, h: 0 }; let but = { ...vue }, choix = '', zoom = 1, base, attente = 0, L = 1, H = 1;
+  const vue = { x: 0, z: 0, d: 40, a: 0, h: 0 }; let but = { ...vue }, choix = '', scenique = '', zoom = 1, base, attente = 0, L = 1, H = 1;
   const angle = () => L > H * 1.1 ? -1.12 : -.3; // écran large : l'espace s'étire dans la largeur
   const cadrer = () => {
-    const p = pieces.find(q => q.id === choix), demi = p ? Math.max(p.l, p.p) * .78 : Math.hypot(X, Z) / 2 * (L > H * 1.1 ? 1.04 : .9);
+    const p = scenique === 'defile' ? CADRE : pieces.find(q => q.id === choix), demi = p ? Math.max(p.l, p.p) * .78 : Math.hypot(X, Z) / 2 * (L > H * 1.1 ? 1.04 : .9);
     const tan = Math.tan(camera.fov * Math.PI / 360), d = Math.max(demi / (tan * camera.aspect), demi * .82 / tan);
     but.x = p ? p.x + p.l / 2 : X / 2; but.z = p ? p.z + p.p / 2 : Z / 2 + (L > H * 1.1 ? -.5 : .8); but.d = d / zoom; base = { x: but.x, z: but.z, d };
   };
@@ -300,11 +401,11 @@
   };
   const relancer = () => { if (!minuteur) { avant = performance.now(); vivre(); } };
   new IntersectionObserver(l => { visible = l[l.length - 1].isIntersecting; relancer(); }).observe(scene3d); document.addEventListener('visibilitychange', relancer);
-  const choisir = id => {
-    choix = id; zoom = 1; scene3d.dataset.zoom = 1; cadrer();
+  const choisir = (id, scene = '') => {
+    if (scene || scenique) { but.a = scene ? -.5 : angle(); but.h = scene === 'defile' ? 1.06 : .82; } scenique = scene; choix = id; zoom = 1; scene3d.dataset.zoom = 1; cadrer();
     zone.querySelectorAll('[data-piece]').forEach(x => { if (x.matches('button')) x.setAttribute('aria-pressed', x.dataset.piece === id); });
     zone.querySelectorAll('[data-fiche]').forEach(x => x.hidden = x.dataset.fiche !== id); dessiner();
-    const nom = id && zone.querySelector(`[data-fiche="${id}"] [data-salle]`)?.dataset.salle; if (nom) document.dispatchEvent(new CustomEvent('salle-vue', { detail: nom }));
+    const nom = id && zone.querySelector(`[data-fiche="${id}"] [data-salle]`)?.dataset.salle; if (nom && !scene) document.dispatchEvent(new CustomEvent('salle-vue', { detail: nom }));
   };
 
   const toile = rendu.domElement;
@@ -355,7 +456,7 @@
   });
   zone.addEventListener('click', ev => {
     const c = ev.target.closest('button'); if (!c) return;
-    if (c.dataset.ambiance) ambiance(c.dataset.ambiance);
+    if (c.dataset.ambiance) { const a = c.dataset.ambiance, avant = scenique; ambiance(a); if (SCENES[a] || avant) choisir(a === 'tournage' ? SCENES[a] : '', SCENES[a] ? a : ''); }
     if ('piece' in c.dataset) choisir(c.dataset.piece);
     const g = c.dataset.geste; if (!g) return;
     if (g === 'plus' || g === 'moins') zoomer(g === 'plus' ? 1.25 : .8);
