@@ -287,3 +287,5 @@ button.lien{padding:0;border:0;background:none;color:inherit;font:inherit;cursor
 .aussi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px clamp(24px,4vw,56px);margin-top:28px}.aussi .lien{font-size:20px;font-weight:700}
 @media(max-width:760px){.vu ul{grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}.vu li{grid-column:span 2}.vu li:nth-child(n+4){grid-column:span 3}.vu li a{padding:10px}.presse li,.aussi{grid-template-columns:minmax(0,1fr)}.presse .cadre{width:min(100%,220px)}}
 @media(min-width:1121px){.groupe:last-of-type ul{left:auto;right:-20px}}
+/* Huit logos partenaires sur le site public */
+.reseau .logos,.partenaires .logos{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}@media(max-width:760px){.reseau .logos,.partenaires .logos{grid-template-columns:repeat(2,minmax(0,1fr))}.logos li{aspect-ratio:2.2}}
