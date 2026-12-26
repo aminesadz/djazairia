@@ -296,14 +296,14 @@ const nomSalle = (n => x => n[x] || x)({"Tout l’espace":"The whole venue","À 
     const jourFr = d => d.split('-').reverse().join('/');
     const redige = () => {
       const v = c => loc.elements[c].value.trim();
-      return ['Hello DjazairIA,', '', 'Request: venue hire', noms().length && `Space: ${noms().map(nomSalle).join(', ')}`, v('type') && `Event: ${loc.elements.type.selectedOptions[0].text}`, v('date') && `Date: ${jourFr(v('date'))}`, (v('debut') || v('fin')) && `Times: ${[v('debut') && `from ${v('debut')}`, v('fin') && `to ${v('fin')}`].filter(Boolean).join(' ')}`,
+      return ['Hello DjazairIA,', '', 'Request: venue rental', noms().length && `Space: ${noms().map(nomSalle).join(', ')}`, v('type') && `Event: ${loc.elements.type.selectedOptions[0].text}`, v('date') && `Date: ${jourFr(v('date'))}`, (v('debut') || v('fin')) && `Times: ${[v('debut') && `from ${v('debut')}`, v('fin') && `to ${v('fin')}`].filter(Boolean).join(' ')}`,
         v('personnes') && `People: ${v('personnes')}`, v('nom') && `Name: ${v('nom')}`, v('telephone') && `Phone: ${v('telephone')}`, v('email') && `Email: ${v('email')}`, v('message') && `\n${v('message')}`].filter((x, i) => i === 1 || x).join('\n');
     };
     const majour = () => {
       const c = choisis(), n = +loc.elements.personnes.value || 0, places = c.reduce((t, x) => t + (+x.dataset.places || 0), 0), tout = c.some(x => x.dataset.seul !== undefined && x.dataset.places), libre = !c.length || c.some(x => !x.dataset.places);
       $('#l-places').textContent = n > 300 ? 'The whole venue holds up to 300 people standing. Write to us and we will talk it through.' : !libre && !tout && n > places ? `${c.length > 1 ? 'These rooms hold' : 'This room holds'} ${places} people. Add a room, or choose the whole venue.` : '';
       const t = encodeURIComponent(redige()), wa = $('[data-par=wa]', loc), mail = $('[data-par=mail]', loc);
-      wa.href = `https://wa.me/${loc.dataset.wa}?text=${t}`; if (mail) mail.href = `mailto:${loc.dataset.email}?subject=${encodeURIComponent('Venue hire request')}&body=${t}`;
+      wa.href = `https://wa.me/${loc.dataset.wa}?text=${t}`; if (mail) mail.href = `mailto:${loc.dataset.email}?subject=${encodeURIComponent('Venue rental request')}&body=${t}`;
       // Le plan suit : boutons, étiquettes et sols des salles choisies
       const pris = noms(), entier = pris.includes('Tout l’espace');
       $$('[data-salle]').forEach(b => { const o = pris.includes(b.dataset.salle); b.setAttribute('aria-pressed', o); b.textContent = o ? 'Selected, remove' : b.dataset.texte; });
