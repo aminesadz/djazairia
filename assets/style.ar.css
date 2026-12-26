@@ -364,8 +364,13 @@ html{scroll-padding-top:64px}
 
 
 .arche.large-photo{width:min(100%,560px);aspect-ratio:4/3;border-radius:110px 110px 0 0}
-.portes{grid-template-columns:1.6fr 1fr 1fr}.portes>div:first-child .arche{aspect-ratio:192/170;border-radius:130px 130px 0 0}.portes>div:first-child img{object-position:42% 50%}
-@media(max-width:760px){.arche.large-photo{width:100%;border-radius:70px 70px 0 0}.portes{align-items:start}.portes>div:first-child{flex-basis:88%}.portes>div:first-child .arche{aspect-ratio:4/3;border-radius:70px 70px 0 0}}
+
+@media(min-width:761px){.portes{--haut:clamp(320px,36vw,540px);min-height:calc(var(--haut) + clamp(190px,17vw,250px));transition:grid-template-columns .55s cubic-bezier(.2,.8,.2,1)}.portes .arche{aspect-ratio:auto;height:var(--haut)}.portes .nom{text-wrap:balance}.portes a:hover img{transform:none}
+.portes:has(>div:nth-child(1) a:focus-visible){grid-template-columns:1.4fr .8fr .8fr}.portes:has(>div:nth-child(2) a:focus-visible){grid-template-columns:.8fr 1.4fr .8fr}.portes:has(>div:nth-child(3) a:focus-visible){grid-template-columns:.8fr .8fr 1.4fr}
+@media(hover:hover){.portes:has(>div:nth-child(1):hover){grid-template-columns:1.4fr .8fr .8fr}.portes:has(>div:nth-child(2):hover){grid-template-columns:.8fr 1.4fr .8fr}.portes:has(>div:nth-child(3):hover){grid-template-columns:.8fr .8fr 1.4fr}}}
+@media(prefers-reduced-motion:reduce){.portes{transition:none}}.portes>div:first-child img{object-position:14% 50%;transition:object-position .55s cubic-bezier(.2,.8,.2,1)}
+@media(min-width:761px){.portes>div:first-child:has(a:focus-visible) img{object-position:46% 50%}.portes:has(>div:nth-child(n+2) a:focus-visible)>div:first-child img{object-position:4% 50%}@media(hover:hover){.portes>div:first-child:hover img{object-position:46% 50%}.portes:has(>div:nth-child(n+2):hover)>div:first-child img{object-position:4% 50%}}}@media(prefers-reduced-motion:reduce){.portes>div:first-child img{transition:none}}
+@media(max-width:760px){.arche.large-photo{width:100%;border-radius:70px 70px 0 0}.portes{align-items:start}}
 
 .plan .plan-gestes button[aria-pressed=true]{background:var(--orange)}
 
