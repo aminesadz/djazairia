@@ -388,7 +388,7 @@
     for (const k in vue) { const e = but[k] - vue[k]; if (Math.abs(e) > .002 && !calme) { vue[k] += e * .14; bouge = true; } else vue[k] = but[k]; }
     camera.position.set(vue.x + vue.d * Math.sin(vue.a) * Math.cos(vue.h), vue.d * Math.sin(vue.h), vue.z + vue.d * Math.cos(vue.a) * Math.cos(vue.h));
     camera.lookAt(vue.x, 0, vue.z); poserGens(); rendu.render(scene, camera);
-    for (const n of etiquettes) { const p = pieces.find(q => q.id === n.dataset.piece); v3.set(p ? p.x + p.l / 2 : X / 2, p ? 1.75 : -.9, p ? p.z + p.p / 2 : -5.2).project(camera); n.style.transform = `translate(${((v3.x + 1) / 2 * L).toFixed(1)}px,${((1 - v3.y) / 2 * H).toFixed(1)}px) translate(-50%,-50%)`; }
+    for (const n of etiquettes) { const p = pieces.find(q => q.id === n.dataset.piece); if (n.classList.contains('asc')) v3.set(ASC.x, 4.6, ASC.z + .8); else v3.set(p ? p.x + p.l / 2 : X / 2, p ? 1.75 : -.9, p ? p.z + p.p / 2 : -5.2); v3.project(camera); let gx = (v3.x + 1) / 2 * L; if (gx < L && n.classList.contains('asc')) gx = Math.min(gx, L - n.offsetWidth / 2 - 8); n.style.transform = `translate(${gx.toFixed(1)}px,${((1 - v3.y) / 2 * H).toFixed(1)}px) translate(-50%,-50%)`; }
     if (bouge) dessiner();
   };
   const dessiner = () => { attente ||= requestAnimationFrame(peindre); };
