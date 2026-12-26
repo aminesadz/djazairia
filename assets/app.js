@@ -18,6 +18,19 @@
 
   // WhatsApp : le message suit la section à l'écran, les salles choisies, sinon la page
   const MESSAGES = JSON.parse($('.wa-direct').dataset.messages);
+  // La bulle WhatsApp s'efface quand un bouton ou un champ passe dessous : elle ne couvre jamais une action.
+  {
+    const bulle = $('.wa-direct'), dessous = new Set(); let vigie;
+    const guetter = () => {
+      vigie?.disconnect(); dessous.clear();
+      vigie = new IntersectionObserver(l => {
+        l.forEach(x => x.isIntersecting ? dessous.add(x.target) : dessous.delete(x.target));
+        bulle.classList.toggle('efface', dessous.size > 0);
+      }, { rootMargin: `${84 - innerHeight}px 0px 0px ${84 - document.documentElement.clientWidth}px` });
+      $$('main :is(a.bouton, button, input, textarea, select)').forEach(x => vigie.observe(x));
+    };
+    guetter(); let attente; addEventListener('resize', () => { clearTimeout(attente); attente = setTimeout(guetter, 200); });
+  }
   const messageWa = a => {
     const h = innerHeight / 2, ici = a.closest('[data-parle]') || $$('[data-parle]').filter(x => { const r = x.getBoundingClientRect(); return x.offsetParent && r.top <= h && r.bottom > h; }).pop();
     const page = [location.pathname.replace(/^\/djazairia(?=\/)/, '').split('/')[1], location.hash.slice(1).split('_')[0]].find(x => MESSAGES[x]), cle = ici?.dataset.parle || page || 'general';
@@ -446,7 +459,7 @@
 
   // Aperçu en une seule page : chaque rubrique s'affiche selon l'adresse (#incubateur…)
   if (vues.length > 1) {
-    const ANCRES = { location: 'tout-l-espace', 'tout-l-espace': 'tout-l-espace', salles: 'salles', reserver: 'reserver' };
+    const ANCRES = { location: 'tout-l-espace', audiovisuel: 'audiovisuel', 'tout-l-espace': 'tout-l-espace', salles: 'salles', reserver: 'reserver' };
     const montrer = (ev) => {
       const h = location.hash.slice(1), ancre = ANCRES[h], id = ancre ? 'coworking' : h; if (id === 'contenu') return;
       const v = vues.find(x => x.dataset.page === id) || vues[0];
