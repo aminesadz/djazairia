@@ -5,6 +5,8 @@
 // consulats d'Algérie à Londres et Washington (procuration : en personne, citoyens algériens), code civil art. 571 à 589 (mandat, procuration spéciale).
 // Ce qui n'est pas certain s'affiche « à confirmer ». Relire ces règles à chaque loi de finances.
 {
+  // Une page, un questionnaire : le script lit celui qui le précède. data-parcours="diaspora" fixe la création, la procuration et la vie à l'étranger (Amine, 26 déc. 2026).
+  const zone = document.currentScript.previousElementSibling.querySelector('[data-questionnaire]'), DIASPORA = zone.dataset.parcours === 'diaspora', FIXE = DIASPORA ? { projet: 'creation', signature: 'pack' } : {};
   const NSP = ['nsp', 'Je ne sais pas encore'];
   const cree = v => v.projet === 'creation', seul = v => v.equipe === 'seul', plusieurs = v => v.equipe === 'plusieurs';
   const resident = v => v.profil === 'resident' || v.residence === 'carte';
@@ -35,10 +37,13 @@
   const QUESTIONS = [
     { e: 0, id: 'projet', q: 'Quel est votre besoin ?', choix: [['creation', 'Créer mon entreprise', 'On vous guide question par question'], ['domiciliation', 'Seulement une domiciliation', 'Deux questions et c’est fini']] },
     { e: 4, id: 'situation', q: 'Où en est votre entreprise ?', si: v => v.projet === 'domiciliation', choix: [['transfert', 'Elle existe, je transfère son siège'], ['annexe', 'Elle existe, j’ouvre une annexe'], ['cours', 'Elle est en cours de création', 'Il ne me manque que l’adresse']] },
-    { e: 1, id: 'profil', q: 'Quelle est votre situation ?', aide: 'Si vous en avez deux, dont l’algérienne, prenez l’une des deux premières réponses.', si: cree, choix: [['resident', 'Nationalité algérienne, je vis en Algérie'], ['diaspora', 'Nationalité algérienne, je vis à l’étranger'], ['etranger', 'Autre nationalité']] },
-    { e: 1, id: 'residence', q: 'Vivez-vous en Algérie ?', si: v => v.profil === 'etranger', choix: [['carte', 'Oui, avec une carte de résident'], ['sans', 'Oui, sans carte de résident'], ['non', 'Non, je vis dans un autre pays']] },
+    { e: 1, id: 'pays', q: 'Dans quel pays vivez-vous ?', aide: 'Il nous dit quel consulat ou quel notaire vous concerne.', si: () => DIASPORA, choix: ['France', 'Canada', 'Espagne', 'Belgique', 'Royaume-Uni', 'Italie', 'Allemagne', 'États-Unis'].map(p => [p, p]).concat([['autre', 'Un autre pays']]) },
+    { e: 1, id: 'pays_autre', q: 'Quel est ce pays ?', si: v => v.pays === 'autre', champ: 'Par exemple : Suisse' },
+    { e: 1, id: 'profil', q: DIASPORA ? 'Avez-vous la nationalité algérienne ?' : 'Quelle est votre situation ?', aide: DIASPORA ? 'Elle change la façon de signer votre procuration.' : 'Si vous en avez deux, dont l’algérienne, prenez l’une des deux premières réponses.', si: cree, choix: DIASPORA ? [['diaspora', 'Oui, seule ou avec une autre'], ['etranger', 'Non']] : [['resident', 'Nationalité algérienne, je vis en Algérie'], ['diaspora', 'Nationalité algérienne, je vis à l’étranger'], ['etranger', 'Autre nationalité']] },
+    { e: 1, id: 'residence', q: 'Vivez-vous en Algérie ?', si: v => !DIASPORA && v.profil === 'etranger', choix: [['carte', 'Oui, avec une carte de résident'], ['sans', 'Oui, sans carte de résident'], ['non', 'Non, je vis dans un autre pays']] },
     { e: 1, id: 'wilaya', q: 'Êtes-vous à Alger ?', si: v => v.profil === 'resident', choix: [['alger', 'Oui'], ['autre', 'Non, dans une autre wilaya']] },
-    { e: 1, id: 'signature', q: 'Qui fera les démarches à Alger ?', aide: 'Avec une procuration, une personne de confiance peut les faire à votre place.', si: v => v.profil === 'diaspora' || v.residence === 'non', choix: [['pack', 'Votre équipe, avec ma procuration', 'C’est le Pack Diaspora'], ['proche', 'Un proche, avec ma procuration'], ['oui', 'Moi, je viendrai signer'], NSP] },
+    { e: 1, id: 'signature', q: 'Qui fera les démarches à Alger ?', aide: 'Avec une procuration, une personne de confiance peut les faire à votre place.', si: v => !DIASPORA && (v.profil === 'diaspora' || v.residence === 'non'), choix: [['pack', 'Votre équipe, avec ma procuration', 'C’est le Pack Diaspora'], ['proche', 'Un proche, avec ma procuration'], ['oui', 'Moi, je viendrai signer'], NSP] },
+    { e: 1, id: 'procuration', q: 'Où en est votre procuration ?', aide: 'Elle nous permet d’avancer pour vous à Alger. Ne la signez pas avant que le notaire ait validé le texte.', si: () => DIASPORA, choix: [['non', 'Je ne l’ai pas encore'], ['texte', 'J’ai un texte, à faire valider'], ['oui', 'Elle est déjà signée'], NSP] },
     { e: 2, id: 'secteur', q: 'Dans quel domaine ?', si: cree, choix: [['numerique', 'Numérique et IA'], ['services', 'Conseil et services'], ['commerce', 'Commerce'], ['import', 'Importation pour revendre'], ['production', 'Production ou industrie'], ['batiment', 'Bâtiment et travaux'], ['restauration', 'Restauration et tourisme'], ['strategique', 'Énergie, mines, pharmacie ou transport'], ['autre', 'Autre domaine']] },
     { e: 2, id: 'activite', q: 'Votre activité, en une phrase ?', aide: 'Elle servira à trouver le bon code d’activité au registre de commerce. Vous pouvez passer.', si: cree, champ: 'Par exemple : création de sites web pour les commerces' },
     { e: 2, id: 'reglementee', q: 'Faut-il une autorisation pour l’exercer ?', aide: 'C’est le cas, par exemple, d’une pharmacie, d’une agence de voyages ou d’une auto-école.', si: cree, choix: [['non', 'Non'], ['oui', 'Oui, un agrément ou une autorisation'], NSP] },
@@ -56,9 +61,10 @@
     { e: 4, id: 'siege', q: 'Où sera l’adresse de l’entreprise ?', aide: v => forme(v) === 'auto' ? 'Un auto-entrepreneur peut s’installer chez lui ou dans un espace de travail partagé.' : 'Il faut une adresse justifiée pour obtenir le registre de commerce.', si: cree, choix: [['djazairia', 'Chez DjazairIA, à Alger Centre'], ['local', 'J’ai déjà un local'], NSP] },
     { e: 4, id: 'formule', q: 'Quelle formule vous convient ?', si: v => v.projet === 'domiciliation' || v.siege === 'djazairia', choix: [['simple', 'Simple', 'L’adresse'], ['services', 'Services', 'L’adresse, le courrier, 15 h de coworking et 4 h de salle par mois'], ['premium', 'Premium', 'L’adresse, le courrier, le coworking illimité et 10 h de salle par mois'], NSP] },
     { e: 4, id: 'date', q: 'Quand voulez-vous démarrer ?', si: cree, choix: [['vite', 'Le plus tôt possible'], ['trimestre', 'Dans les trois mois'], ['tard', 'Plus tard'], ['info', 'Je me renseigne']] },
+    { e: 4, id: 'paiement', q: 'Comment préférez-vous payer ?', aide: 'Rien n’est à payer maintenant. Nous validons d’abord votre dossier ensemble.', si: () => DIASPORA, choix: [['lien', 'Par un lien de paiement en ligne'], ['virement', 'Par virement bancaire'], NSP] },
     { e: 4, id: 'plus', q: 'Autre chose vous aiderait ?', aide: 'Choisissez tout ce qui vous intéresse.', si: cree, multi: true, choix: [['coworking', 'Un bureau en coworking'], ['incubateur', 'Être accompagné par l’incubateur'], ['formation', 'Me former'], ['label', 'Comprendre le label Startup']] },
   ];
-  const COURT = { projet: 'Besoin', situation: 'Situation', profil: 'Profil', residence: 'Vit en Algérie', wilaya: 'À Alger', signature: 'Démarches à Alger', secteur: 'Domaine', activite: 'Activité', reglementee: 'Autorisation nécessaire', label: 'Label Startup', equipe: 'Équipe', nombre: 'Associés', associes_etranger: 'Associé étranger ou à l’étranger', parts: 'Partage', recettes: 'Recettes prévues', forme: 'Forme souhaitée', noms: 'Noms', capital: 'Capital', apports: 'Apports', gerant: 'Direction', siege: 'Adresse', formule: 'Formule', date: 'Démarrage', plus: 'Intéressé aussi par' };
+  const COURT = { projet: 'Besoin', pays: 'Pays', pays_autre: 'Autre pays', procuration: 'Procuration', paiement: 'Paiement souhaité', situation: 'Situation', profil: DIASPORA ? 'Nationalité algérienne' : 'Profil', residence: 'Vit en Algérie', wilaya: 'À Alger', signature: 'Démarches à Alger', secteur: 'Domaine', activite: 'Activité', reglementee: 'Autorisation nécessaire', label: 'Label Startup', equipe: 'Équipe', nombre: 'Associés', associes_etranger: 'Associé étranger ou à l’étranger', parts: 'Partage', recettes: 'Recettes prévues', forme: 'Forme souhaitée', noms: 'Noms', capital: 'Capital', apports: 'Apports', gerant: 'Direction', siege: 'Adresse', formule: 'Formule', date: 'Démarrage', plus: 'Intéressé aussi par' };
 
   function etapes(v) {
     const f = forme(v), adresse = v.siege === 'local' ? ['Justifier votre local', 'Avec un bail ou un titre de propriété.'] : ['Choisir l’adresse', 'La domiciliation chez DjazairIA se signe chez le notaire.'];
@@ -95,19 +101,19 @@
   }
 
   const $ = (s, r) => r.querySelector(s), $$ = (s, r) => [...r.querySelectorAll(s)], esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-  const zone = $('#questionnaire', document), CLE = 'ouverture';
+  const CLE = DIASPORA ? 'ouverture-diaspora' : 'ouverture';
   let r = {}, ou = 'projet', relecture = false, nom = '', mot = '', tel = '', mail = '', part = false;
   const envoi = zone.dataset.envoi;
   const lire = c => { try { return JSON.parse(sessionStorage.getItem(c)) } catch { return null } }, garder = () => { try { sessionStorage.setItem(CLE, JSON.stringify({ r, ou, relecture, nom, mot, tel, mail })) } catch {} };
   // Ne garde que les réponses aux questions encore visibles : changer un choix écarte ce qui n'a plus de sens
-  const etat = () => { const v = {}, l = []; for (const q of QUESTIONS) { if (q.si && !q.si(v)) continue; l.push(q); let x = r[q.id]; if (x !== undefined && q.choix && !q.multi && !choixDe(q, v).some(c => c[0] === x)) x = undefined; if (x !== undefined) v[q.id] = x; } return { v, l }; };
+  const etat = () => { const v = { ...FIXE }, l = []; for (const q of QUESTIONS) { if (q.id in FIXE || q.si && !q.si(v)) continue; l.push(q); let x = r[q.id]; if (x !== undefined && q.choix && !q.multi && !choixDe(q, v).some(c => c[0] === x)) x = undefined; if (x !== undefined) v[q.id] = x; if (DIASPORA && x === 'etranger') v.residence = 'non'; } return { v, l }; };
   const choixDe = (q, v) => typeof q.choix === 'function' ? q.choix(v) : q.choix;
   const dit = (q, v) => { const x = v[q.id]; if (x === undefined || x === '' || x.length === 0) return ''; if (q.multi) return x.map(i => q.choix.find(c => c[0] === i)[1]).join(', '); if (q.champs) return x.filter(Boolean).join(', '); return q.choix ? choixDe(q, v).find(c => c[0] === x)[1] : x; };
   const suivant = () => { const { v, l } = etat(), i = l.findIndex(q => q.id === ou); const n = relecture ? l.find(q => v[q.id] === undefined) : l[i + 1]; ou = n ? n.id : 'fin'; if (!n) relecture = true; montrer(true); };
   const repondre = (id, x) => { r[id] = x; suivant(); };
 
   function message(v, l) {
-    return ['Bonjour DjazairIA,', '', `Demande : ${cree(v) ? 'Créer mon entreprise' : 'Domiciliation'}`, ...(cree(v) ? [`Forme suggérée : ${NOMS[forme(v)]}`] : []), ...(pack(v) ? ['Offre : Pack Diaspora'] : []), ...l.filter(q => q.id !== 'projet' && dit(q, v)).map(q => `${COURT[q.id]} : ${dit(q, v)}`), `Nom : ${nom.trim()}`, ...(mot.trim() ? ['', mot.trim()] : [])].join('\n');
+    return ['Bonjour DjazairIA,', '', `Demande : ${DIASPORA ? 'Pack Diaspora' : cree(v) ? 'Créer mon entreprise' : 'Domiciliation'}`, ...(cree(v) ? [`Forme suggérée : ${NOMS[forme(v)]}`] : []), ...(pack(v) && !DIASPORA ? ['Offre : Pack Diaspora'] : []), ...l.filter(q => q.id !== 'projet' && dit(q, v)).map(q => `${COURT[q.id]} : ${dit(q, v)}`), `Nom : ${nom.trim()}`, ...(mot.trim() ? ['', mot.trim()] : [])].join('\n');
   }
   function resume(v, l) {
     const c = cree(v), f = c && forme(v), alertes = attention(v), li = x => x.map(t => `<li>${t}</li>`).join('');
@@ -128,7 +134,7 @@ ${alertes.length ? `<h2>Bon à savoir</h2><dl class="q-alertes">${alertes.map(([
     const part = v.projet ? Math.round(100 * QUESTIONS.indexOf(q) / QUESTIONS.length) : 0;
     const choix = q.choix && `<ul class="choix q-choix">${choixDe(q, v).map(([k, t, d]) => `<li><button type="button" data-${q.multi ? 'multi' : 'rep'}="${k}" aria-pressed="${q.multi ? (x || []).includes(k) : x === k}"><span>${t}${d ? `<small>${d}</small>` : ''}</span></button></li>`).join('')}</ul>`;
     const champ = q.champ ? `<input class="q-champ" aria-label="${q.q}" maxlength="140" placeholder="${q.champ}" value="${esc(x || '')}">` : q.champs ? q.champs.map((t, n) => `<label for="q-c${n}">${t}</label><input class="q-champ" id="q-c${n}" maxlength="60" value="${esc((x || [])[n] || '')}">`).join('') : '';
-    return `<div class="q-page">${v.projet === 'creation' ? `<p class="q-ou">${ETAPES[q.e]}</p>` : ''}${part ? `<div class="q-barre" aria-hidden="true"><i style="width:${part}%"></i></div>` : ''}<h1 tabindex="-1">${q.q}</h1>${aide ? `<p class="chapo">${aide}</p>` : ''}${choix || `<form class="q-texte" novalidate>${champ}</form>`}
+    return `<div class="q-page">${v.projet === 'creation' ? `<p class="q-ou">${DIASPORA ? 'Pack Diaspora, ' + ETAPES[q.e].toLowerCase() : ETAPES[q.e]}</p>` : ''}${part ? `<div class="q-barre" aria-hidden="true"><i style="width:${part}%"></i></div>` : ''}<h1 tabindex="-1">${q.q}</h1>${aide ? `<p class="chapo">${aide}</p>` : ''}${choix || `<form class="q-texte" novalidate>${champ}</form>`}
 <div class="actions">${i > 0 || relecture ? '<button type="button" class="bouton clair" data-retour>Retour</button>' : ''}${q.choix && !q.multi ? '' : `<button type="button" class="bouton" data-suite>Continuer</button>`}</div></div>`;
   }
   function montrer(deplacer) {
@@ -144,7 +150,7 @@ ${alertes.length ? `<h2>Bon à savoir</h2><dl class="q-alertes">${alertes.map(([
   function lier() {
     const { v, l } = etat(), t = encodeURIComponent(message(v, l));
     $('[data-envoi=wa]', zone).href = `https://wa.me/${zone.dataset.wa}?text=${t}`;
-    const m = $('[data-envoi=mail]', zone); if (m) m.href = `mailto:${zone.dataset.email}?subject=${encodeURIComponent(cree(v) ? 'Créer mon entreprise' : 'Domiciliation')}&body=${t}`;
+    const m = $('[data-envoi=mail]', zone); if (m) m.href = `mailto:${zone.dataset.email}?subject=${encodeURIComponent(DIASPORA ? 'Pack Diaspora' : cree(v) ? 'Créer mon entreprise' : 'Domiciliation')}&body=${t}`;
   }
   const valider = q => { const c = $$('.q-champ', zone).map(x => x.value.trim()); if (q.champs) repondre(q.id, c); else if (q.champ) repondre(q.id, c[0]); else repondre(q.id, r[q.id] || []); };
   const complet = () => {
@@ -158,7 +164,7 @@ ${alertes.length ? `<h2>Bon à savoir</h2><dl class="q-alertes">${alertes.map(([
   async function envoyer() {
     if (part || !complet()) return;
     const { v, l } = etat(), b = $('.q-envoi [type=submit]', zone), dit = $('.retour-envoi', zone); part = true; b.setAttribute('aria-disabled', 'true'); b.textContent = 'Envoi en cours…'; dit.textContent = '';
-    const ok = await envoyerDemande(envoi, { formulaire: cree(v) ? 'creation' : 'domiciliation', type: cree(v) ? NOMS[forme(v)] : ditFormule(v, l), nom: nom.trim(), telephone: tel.trim(), email: mail.trim(), message: message(v, l).split('\n').slice(2).filter(x => !x.startsWith('Nom : ')).join('\n').trim(), site: $('#q-site', zone).value });
+    const ok = await envoyerDemande(envoi, { formulaire: cree(v) ? 'creation' : 'domiciliation', type: cree(v) ? (DIASPORA ? 'Pack Diaspora, ' : '') + NOMS[forme(v)] : ditFormule(v, l), nom: nom.trim(), telephone: tel.trim(), email: mail.trim(), message: message(v, l).split('\n').slice(2).filter(x => !x.startsWith('Nom : ')).join('\n').trim(), site: $('#q-site', zone).value });
     dit.textContent = ok ? 'Votre demande est bien arrivée. Nous revenons vers vous pour la suite.' : 'L’envoi n’a pas abouti. Votre message est prêt : touchez « Continuer sur WhatsApp ».';
     part = false; b.removeAttribute('aria-disabled'); b.textContent = 'Envoyer mon projet';
   }
@@ -184,7 +190,7 @@ ${alertes.length ? `<h2>Bon à savoir</h2><dl class="q-alertes">${alertes.map(([
   zone.addEventListener('submit', ev => { ev.preventDefault(); const { l } = etat(), q = l.find(x => x.id === ou); q ? valider(q) : envoi ? envoyer() : $('[data-envoi=wa]', zone).click(); });
 
   // Un bouton du site peut répondre d'avance, par exemple « Seulement une domiciliation » ou « Choisir Premium »
-  const partir = () => { const d = lire('depart'); if (!d) return; sessionStorage.removeItem('depart'); r = d.projet && d.projet !== r.projet ? d : { ...r, ...d }; relecture = false; const { v, l } = etat(); ou = (l.find(x => v[x.id] === undefined) || { id: 'fin' }).id; };
+  const partir = () => { const d = lire('depart'); if (!d || DIASPORA) return; sessionStorage.removeItem('depart'); r = d.projet && d.projet !== r.projet ? d : { ...r, ...d }; relecture = false; const { v, l } = etat(); ou = (l.find(x => v[x.id] === undefined) || { id: 'fin' }).id; };
   const b = lire(CLE); if (b) ({ r, ou, relecture, nom, mot, tel = '', mail = '' } = b);
   partir(); montrer();
   addEventListener('depart', () => { partir(); montrer(); });

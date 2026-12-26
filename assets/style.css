@@ -268,3 +268,9 @@ button.lien{padding:0;border:0;background:none;color:inherit;font:inherit;cursor
 .pl-soir .chemin li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:0 18px}.pl-soir .chemin li>*{grid-column:2}.pl-soir .chemin .pas{grid-column:1;grid-row:1/3;margin:0}
 .quartier,.article .quartier{grid-template-columns:minmax(0,1fr);gap:18px}.quartier svg{max-height:460px}.service{margin-inline:-18px;padding:24px 18px}}
 .schema ol .pas{display:grid;font-size:20px;line-height:1}.escalier.chemin>li:nth-child(n){border-top-color:transparent}
+
+/* Création, domiciliation, diaspora : renvois et formes */
+.renvois h2{font-size:clamp(28px,3vw,42px)}.renvois p{margin:14px 0 22px;max-width:46ch}.renvois>div{border-top:8px solid var(--orange);padding-top:20px;scroll-margin-top:96px}.renvois{align-items:start}
+.quatre{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(18px,2.4vw,34px);margin:clamp(28px,4vw,48px) 0 30px}.quatre li{border-top:8px solid var(--orange);padding-top:16px}.quatre h3{font-size:clamp(25px,2.3vw,32px);margin:4px 0 10px;overflow-wrap:anywhere}
+.trois-listes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(24px,3vw,48px);margin-top:clamp(24px,3vw,40px)}.trois-listes h3{margin-bottom:12px}.menthe .coches li::before{border-color:var(--nuit)}
+@media(max-width:1020px){.quatre{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:760px){.trois-listes,.quatre{grid-template-columns:minmax(0,1fr)}.pack h1.geant{font-size:clamp(40px,11vw,56px)}}
