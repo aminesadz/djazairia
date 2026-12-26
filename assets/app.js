@@ -41,6 +41,49 @@
   };
   document.addEventListener('click', ev => { const a = ev.target.closest('[data-wa-auto]'); if (a) a.href = `${a.href.split('?')[0]}?text=${encodeURIComponent(`Bonjour DjazairIA, ${messageWa(a)}`)}`; }, true);
 
+  // Petit message à côté de la bulle WhatsApp : au choix d'une salle, sinon une fois par visite après 25 s de lecture.
+  // Il se retire seul, s'écarte des boutons et des champs, et ne revient plus une fois fermé ou suivi.
+  {
+    const bulle = $('.wa-direct'), MOTS = JSON.parse(bulle.dataset.mots), LU = 25, RESTE = 9;
+    const mot = document.createElement('div'); mot.className = 'wa-mot'; mot.setAttribute('role', 'status');
+    let reste = 0, lu = +garde.lire('mot-lu') || 0, ici = 0; const salles = new Set();
+    const fini = () => garde.lire('mot-ferme');
+    const montrer = (titre, message) => {
+      const a = document.createElement('a'), x = document.createElement('button');
+      if (titre) { const b = document.createElement('b'); b.textContent = titre.replace(' ?', '\u00a0?'); a.append(b, ' '); }
+      a.append(MOTS.aide.replace(' ?', '\u00a0?')); a.target = '_blank'; a.rel = 'noopener'; a.href = bulle.href;
+      if (message) a.href = `${bulle.href.split('?')[0]}?text=${encodeURIComponent(message)}`; else a.dataset.waAuto = '';
+      x.type = 'button'; x.setAttribute('aria-label', MOTS.fermer); x.textContent = '×';
+      const clore = () => { garde.ecrire('mot-ferme', '1'); reste = 0; mot.classList.remove('la'); };
+      a.addEventListener('click', clore); x.addEventListener('click', clore);
+      mot.replaceChildren(a, x); reste = RESTE;
+    };
+    const gene = () => {
+      if (!bulle.offsetParent && getComputedStyle(bulle).display === 'none') return true;
+      const m = mot.getBoundingClientRect();
+      return $$('main :is(a, button, input, textarea, select), footer a').some(x => { const r = x.getBoundingClientRect(); return r.width && r.left < m.right + 6 && r.right > m.left - 6 && r.top < m.bottom + 6 && r.bottom > m.top - 6; });
+    };
+    const page = () => [location.pathname.replace(/^\/djazairia(?=\/)/, '').split('/').filter(x => !/^(en|ar)$/.test(x))[1], location.hash.slice(1).split('_')[0]].find(x => MOTS[x]);
+    bulle.parentElement.prepend(mot);
+    setInterval(() => {
+      if (document.hidden) return;
+      if (reste > 0) {
+        const libre = !gene(); mot.classList.toggle('la', libre);
+        if (libre && !mot.matches(':hover, :focus-within') && (reste -= .25) <= 0) mot.classList.remove('la');
+        return;
+      }
+      if (fini() || garde.lire('mot-vu')) return;
+      lu += .25; ici += .25; if (lu % 1 === 0) garde.ecrire('mot-lu', lu);
+      if (lu >= LU && ici >= 6) { garde.ecrire('mot-vu', '1'); montrer(MOTS[page()]); }
+    }, 250);
+    const salle = nom => {
+      if (fini() || salles.has(nom)) return; salles.add(nom); garde.ecrire('mot-vu', '1');
+      nom === 'Tout l’espace' ? montrer(MOTS.tout, `Bonjour DjazairIA, ${MESSAGES.espace}`) : montrer(MOTS.salle.replace('{salle}', nom), MOTS.demande.replace('{salle}', nom));
+    };
+    document.addEventListener('salle-vue', ev => salle(ev.detail));
+    document.addEventListener('click', ev => { const b = ev.target.closest('[data-salle]'); if (b?.getAttribute('aria-pressed') === 'false') salle(b.dataset.salle); }, true);
+  }
+
   // Menu mobile
   const burger = $('.burger'), menu = $('#menu');
   const ouvrir = o => { menu.classList.toggle('ouvert', o); burger.setAttribute('aria-expanded', o); };

@@ -304,6 +304,7 @@
     choix = id; zoom = 1; scene3d.dataset.zoom = 1; cadrer();
     zone.querySelectorAll('[data-piece]').forEach(x => { if (x.matches('button')) x.setAttribute('aria-pressed', x.dataset.piece === id); });
     zone.querySelectorAll('[data-fiche]').forEach(x => x.hidden = x.dataset.fiche !== id); dessiner();
+    const nom = id && zone.querySelector(`[data-fiche="${id}"] [data-salle]`)?.dataset.salle; if (nom) document.dispatchEvent(new CustomEvent('salle-vue', { detail: nom }));
   };
 
   const toile = rendu.domElement;
