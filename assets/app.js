@@ -108,6 +108,8 @@
   }
 
   // Google Maps : chargée seulement à la demande
+  // Vidéos de la page Médias : YouTube n'est appelé qu'au clic
+  document.addEventListener('click', ev => { const b = ev.target.closest('[data-yt]'); if (!b) return; const f = document.createElement('iframe'); f.src = `https://www.youtube-nocookie.com/embed/${b.dataset.yt}?autoplay=1&start=${b.dataset.debut}`; f.title = b.dataset.nom; f.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture'; f.allowFullscreen = true; f.referrerPolicy = 'strict-origin-when-cross-origin'; f.className = 'video-presse'; b.closest('li').append(f); f.focus(); b.remove(); });
   document.addEventListener('click', ev => { const b = ev.target.closest('[data-carte]'); if (!b) return; const f = document.createElement('iframe'); f.src = b.dataset.carte; f.title = 'Carte : DjazairIA à Alger Centre'; f.referrerPolicy = 'no-referrer-when-downgrade'; const c = $('.venir-carte', b.closest('.venir')); c.replaceChildren(f); f.focus(); b.remove(); });
 
   // Globe de la diaspora : chargé à son approche
