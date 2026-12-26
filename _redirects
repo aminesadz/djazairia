@@ -14,11 +14,10 @@
 /event/* /evenements/ 301
 /event_category/* /evenements/ 301
 /category/events/ /evenements/ 301
-/tag/pitchi/ /evenements/ 301
+/tag/pitchi/ /pitchlab/ 301
 /calendar/ /evenements/ 301
 /hackathon/ /evenements/ 301
-/pitchlab/ /evenements/ 301
-/pitchi3editionsrecap/ /evenements/ 301
+/pitchi3editionsrecap/ /pitchlab/ 301
 /recap-avril-djazairia-au-coeur-de-lacceleration-de-lecosysteme-startups-en-algerie/ /evenements/ 301
 /salle-immersive/ /coworking/#tout-l-espace 301
 /location/ /coworking/#tout-l-espace 301

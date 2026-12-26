@@ -107,6 +107,9 @@
     addEventListener('hashchange', () => film.pause());
   }
 
+  // Google Maps : chargée seulement à la demande
+  document.addEventListener('click', ev => { const b = ev.target.closest('[data-carte]'); if (!b) return; const f = document.createElement('iframe'); f.src = b.dataset.carte; f.title = 'Carte : DjazairIA à Alger Centre'; f.referrerPolicy = 'no-referrer-when-downgrade'; const c = $('.venir-carte', b.closest('.venir')); c.replaceChildren(f); f.focus(); b.remove(); });
+
   // Carte de la diaspora : les vols partent quand la carte arrive à l'écran, quelques tours seulement
   const carte = $('.carte');
   if (carte && 'IntersectionObserver' in window) { carte.classList.add('attend'); new IntersectionObserver(([x]) => carte.classList.toggle('vole', x.isIntersecting), { threshold: .25 }).observe(carte); }
