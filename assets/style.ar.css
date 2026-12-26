@@ -343,6 +343,10 @@ button.lien{padding:0;border:0;background:none;color:inherit;font:inherit;cursor
 
 .gens-accueil{padding-block:0}.gens-accueil+.lectures{padding-top:0}.gens-accueil .trombines{border-top:2px solid var(--trame);padding-block:clamp(44px,5vw,76px)}.vie-dates{padding-bottom:clamp(44px,5vw,76px)}
 
+.offre li:nth-child(2){grid-column:1/-1}.offre li:nth-child(2) a{background:var(--foret);color:var(--papier);padding:10px 16px}.offre li:nth-child(2) b{font:700 21px/1.2 var(--titre);letter-spacing:-.02em}.offre li:nth-child(2):not(:first-child) svg{display:block;flex:none}.offre li:nth-child(2) a:hover{background:var(--nuit)}
+.impact-accueil .actions{margin-top:0}.impact-accueil .mention{margin-top:20px}
+.conseil+.partenaires{padding-top:clamp(56px,7vw,104px)}.partenaires+.vu{padding-top:0}
+
 .langues{margin-right:4px}header .langues button{display:flex;align-items:center;justify-content:center;gap:7px;min-width:44px;min-height:44px;margin:0;padding:0 6px;font:700 16px var(--texte);color:var(--nuit);pointer-events:auto}header .langues button::after{display:block}
 header .langues ul{position:absolute;right:auto;left:0;top:100%;min-width:150px;padding:8px 0;background:var(--papier);border:2px solid var(--foret);visibility:hidden;opacity:0}header .langues.ouvert ul{visibility:visible;opacity:1}@media(hover:hover){header .langues:hover ul{visibility:visible;opacity:1}}header .langues li a{display:flex;align-items:center;font:500 17px var(--texte);letter-spacing:0;padding:0 18px;min-height:46px;text-decoration:none}header .langues [aria-current]{font-weight:700;background:var(--trame);box-shadow:inset -5px 0 var(--orange);text-decoration:none}
 @media(min-width:1280px){header .langues{order:9;margin-right:-6px}#menu{gap:clamp(12px,1.7vw,34px)}}
