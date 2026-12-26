@@ -1,0 +1,41 @@
+# DjazairIA
+
+> Louez une salle face à la mer à Alger, créez et domiciliez votre entreprise, lancez un projet d’open innovation avec DjazairIA.
+
+Adresse : 9 boulevard Zighout Youcef, 4e étage, Alger Centre, Algérie. Téléphone et WhatsApp : +213 770 65 11 22. Email : contact@djazairia.com.
+Le site existe en français, en anglais (https://aminesadz.github.io/djazairia/en/) et en arabe (https://aminesadz.github.io/djazairia/ar/).
+
+## Pages
+
+- [DjazairIA, le premier incubateur IA d’Algérie](https://aminesadz.github.io/djazairia/) : Louez une salle face à la mer à Alger, créez et domiciliez votre entreprise, lancez un projet d’open innovation avec DjazairIA.
+- [Incubateur IA à Alger](https://aminesadz.github.io/djazairia/incubateur/) : Pour les startups qui ont un MVP et une première vente : incubation, accélération, PitchLab et open innovation à Alger.
+- [Open innovation à Alger](https://aminesadz.github.io/djazairia/innovation/) : Entreprises et institutions : votre défi, des startups algériennes de l’IA, et les 15 ans d’expérience internationale de nos experts et partenaires, jusqu’au pilote.
+- [DjazairIA dans les médias](https://aminesadz.github.io/djazairia/medias/) : Radio-Canada, AL24 News, Canal Algérie, ALGERIATech, CanadAlgérie : les articles et les émissions qui parlent de DjazairIA.
+- [Articles : création d’entreprise et open innovation](https://aminesadz.github.io/djazairia/articles/) : Créer son entreprise en Algérie, choisir entre EURL et SARL, comprendre l’open innovation et la règle du 1 % : nos articles et notre livre blanc.
+- [Visite vidéo de l’espace à Alger Centre](https://aminesadz.github.io/djazairia/visite/) : Découvrez DjazairIA en 47 secondes : la baie d’Alger, les salles, les balcons et les carreaux de ciment, au 4e étage du 9 boulevard Zighout Youcef.
+- [Location de salles et coworking à Alger Centre](https://aminesadz.github.io/djazairia/coworking/) : Cinq salles à louer face à la baie d’Alger pour vos formations, réunions et événements, ou tout l’espace, jusqu’à 300 personnes debout. Coworking et visite en 3D.
+- [Domiciliation d’entreprise à Alger Centre](https://aminesadz.github.io/djazairia/domiciliation/) : Installez le siège de votre entreprise boulevard Zighout Youcef, à Alger Centre, face à la baie. Trois formules d’adresse, contrat dès six mois.
+- [Création d’entreprise en Algérie](https://aminesadz.github.io/djazairia/creation/) : Créez votre EURL, votre SARL ou votre SPAS à Alger : choix de la forme, nom, statuts, registre de commerce. DjazairIA prépare le dossier avec vous.
+- [Pack Diaspora : créer son entreprise en Algérie depuis l’étranger](https://aminesadz.github.io/djazairia/diaspora/) : Vous vivez à l’étranger et voulez entreprendre en Algérie ? Avec votre procuration, DjazairIA suit la création et la domiciliation de votre société à Alger.
+- [Préparer mon Pack Diaspora](https://aminesadz.github.io/djazairia/diaspora/dossier/) : Quelques questions sur votre pays, votre procuration et votre projet, puis les étapes et les pièces pour créer votre entreprise en Algérie depuis l’étranger.
+- [Créer son entreprise en Algérie, le questionnaire](https://aminesadz.github.io/djazairia/creer/) : EURL, SARL, SPA ou auto-entrepreneur ? Répondez à quelques questions, depuis l’Algérie ou l’étranger, et recevez les étapes et les pièces à préparer.
+- [PitchLab, la scène des startups algériennes](https://aminesadz.github.io/djazairia/pitchlab/) : La compétition de pitch ouverte à toute personne qui a une idée. Un jury, un public, des retours d’experts, à Alger. Venez pitcher ou devenez sponsor.
+- [Événements startups et IA à Alger](https://aminesadz.github.io/djazairia/evenements/) : PitchLab, hackathons, conférences et rencontres : l’agenda de DjazairIA à Alger Centre, pour les startups et celles et ceux que l’IA intéresse.
+- [Formations et ateliers à Alger](https://aminesadz.github.io/djazairia/formation/) : Entrepreneuriat, vente, publicité, ateliers créatifs : les formations de DjazairIA à Alger Centre. Dites-nous ce qui vous intéresse pour recevoir les dates.
+- [L’équipe](https://aminesadz.github.io/djazairia/equipe/) : L’équipe de DjazairIA, l’incubateur dédié à l’IA à Alger : celles et ceux qui vous accompagnent et vous accueillent.
+- [Contact et adresse à Alger Centre](https://aminesadz.github.io/djazairia/contact/) : Visite, coworking, domiciliation, location de salle ou incubateur : écrivez à DjazairIA sur WhatsApp ou par email. 9 boulevard Zighout Youcef, Alger Centre.
+
+## Articles
+
+- [Louer une salle de formation à Alger : 7 questions](https://aminesadz.github.io/djazairia/articles/salle/) : Accès, métro, Wi-Fi, lumière, capacité : les sept questions à poser avant de louer une salle de formation à Alger, et pourquoi choisir Alger Centre.
+- [Créer son entreprise en Algérie depuis la France ou le Canada](https://aminesadz.github.io/djazairia/articles/procuration/) : Vous vivez à l’étranger et voulez créer votre entreprise en Algérie ? La procuration au consulat, ce qu’elle doit contenir, et ce que nous faisons pour vous.
+- [1 % innovation : que faire avant le 31 janvier ?](https://aminesadz.github.io/djazairia/innovation/janvier/) : Grandes entreprises : ce que vous gagnez si vous investissez votre 1 % innovation, ce que vous perdez si vous ne faites rien, et six actions avant le 31 janvier 2027.
+- [Domicilier son entreprise à Alger Centre : comment ça marche ?](https://aminesadz.github.io/djazairia/articles/domicilier/) : La domiciliation d’entreprise à Alger, expliquée simplement : à quoi elle sert, les étapes, les questions à poser, et pourquoi la proximité des services compte.
+- [Réussir un événement d’entreprise ailleurs qu’à l’hôtel](https://aminesadz.github.io/djazairia/articles/evenement/) : Vernissage, hackathon, soirée de Ramadan : pourquoi choisir un lieu qui a une âme pour votre événement d’entreprise à Alger, et comment le préparer.
+- [Comment préparer un pitch de 3 minutes](https://aminesadz.github.io/djazairia/articles/pitch/) : Un plan minute par minute, les erreurs à éviter et une méthode pour répéter : préparez votre pitch de 3 minutes, puis venez le tester à PitchLab, à Alger.
+- [Créer son entreprise en Algérie, étape par étape](https://aminesadz.github.io/djazairia/articles/creer/) : Les huit étapes pour créer une entreprise en Algérie : forme, nom, adresse, notaire, BOAL, CNRC, NIF et banque. Pièces à préparer et cas de la diaspora.
+- [Quelle forme d’entreprise choisir en Algérie ?](https://aminesadz.github.io/djazairia/articles/formes/) : Auto-entrepreneur, personne physique, EURL, SARL, SPA, SPAS ou SNC : associés, capital, responsabilité. Un tableau pour choisir votre forme d’entreprise en Algérie.
+- [La première année de DjazairIA, à Alger](https://aminesadz.github.io/djazairia/articles/annee/) : De septembre 2025 à septembre 2026 : un hackathon international, sept PitchLab, puis une mission commerciale au Canada. Le récit de notre première année.
+- [L’open innovation, expliquée simplement](https://aminesadz.github.io/djazairia/innovation/comprendre/) : Ce que veut dire open innovation, ce qu’une entreprise algérienne peut en attendre, et comment savoir si c’est pour elle.
+- [Travailler avec une startup, du problème au pilote](https://aminesadz.github.io/djazairia/innovation/projet/) : Les étapes d’un projet d’open innovation entre une entreprise et une startup : le défi, la rencontre, l’essai, le contrat et la décision.
+- [Innovate or Pay : innover, ou payer la différence](https://aminesadz.github.io/djazairia/innovation/taxe/) : Les grandes entreprises algériennes consacrent 1 % de leur bénéfice imposable à l’innovation, ou paient la différence. Seuil, calcul, dates, report.
