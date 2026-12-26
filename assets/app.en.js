@@ -134,12 +134,17 @@ const nomSalle = (n => x => n[x] || x)({"Tout l’espace":"The whole venue","À 
   // Le script ne renvoie que les lignes « Publier = Oui », sans notes internes. S'il ne répond pas, le site reste tel qu'il a été construit.
   const lireScript = async (adresse, q) => { const d = await (await fetch(`${adresse}?${q}`, { signal: AbortSignal.timeout?.(30000) })).json(); if (!d.ok) throw new Error(); return d; };
   const NOMS_MOIS = 'January February March April May June July August September October November December'.split(' ');
-  const empreinte = x => [...[x.titre, x.type, x.heure, x.lieu, x.places, x.organisateur, x.description].join('|')].reduce((n, c) => (n * 31 + c.codePointAt(0)) >>> 0, 7).toString(36);
+  const empreinte = x => [...[x.titre, x.type, x.heure, x.lieu, x.places, x.organisateur, x.description, x.lien || ''].join('|')].reduce((n, c) => (n * 31 + c.codePointAt(0)) >>> 0, 7).toString(36);
   const nombres = t => t.split('-').map(Number), deux = n => String(n).padStart(2, '0');
   const formation = x => x.type === /*fr*/'Formation', typeDe = x => formation(x) ? /*fr*/'Training' : 'Event';
   const el = (balise, texte, classe) => { const n = document.createElement(balise); if (texte !== undefined) n.textContent = texte; if (classe) n.className = classe; return n; };
   const inscription = (a, x) => { if (!a) return; Object.assign(a.dataset, { sujet: formation(x) ? /*fr*/'Formation' : /*fr*/'Événement', detail: x.titre, date: x.date }); };
   const dateLongue = x => { const [an, mo, jo] = nombres(x.date), [, mf, jf] = nombres(x.fin || ''), suite = x.fin && x.fin !== x.date; return `${suite && mf === mo ? `${jo}–${jf}` : jo} ${NOMS_MOIS[mo - 1]}${suite && mf !== mo ? ` – ${jf} ${NOMS_MOIS[mf - 1]}` : ''} ${an}`; };
+  const lienEv = u => {
+    if (!/^https:\/\/[^\s"<>]+$/.test(u || '')) return [];
+    const p = el('p', undefined, 'lien-ev'), a = el('a', /^https:\/\/(www\.)?instagram\.com\//.test(u) ? 'View on Instagram' : 'Learn more', 'lien');
+    Object.assign(a, { href: u, target: '_blank', rel: 'noopener' }); p.append(a); return [p];
+  };
   const accorderFiche = (f, x) => {
     const memeTexte = f.dataset.sig === empreinte(x); if (memeTexte && f.dataset.date === x.date && f.dataset.fin === (x.fin || x.date)) return;
     const legende = $('.legende', f), lien = $('.si-avenir a', f) || $('.legende > a', f), pastille = $('.affiche-date', f);
@@ -149,14 +154,16 @@ const nomSalle = (n => x => n[x] || x)({"Tout l’espace":"The whole venue","À 
     if (!memeTexte) {
       f.dataset.sig = empreinte(x); $('h3', f).textContent = x.titre;
       $$('p', legende).slice(1).forEach(p => p.remove());
-      quand.after(...[x.organisateur.replace(/;\s*/g, ', '), [x.heure, x.lieu, x.places && /*fr*/`${x.places} seats`].filter(Boolean).join(', '), x.description].filter(Boolean).map(t => el('p', t)));
+      quand.after(...[x.organisateur.replace(/;\s*/g, ', '), [x.heure, x.lieu, x.places && /*fr*/`${x.places} seats`].filter(Boolean).join(', '), x.description].filter(Boolean).map(t => el('p', t)), ...lienEv(x.lien));
+      const ou = $('.affiche-ou', f); if (ou) ou.textContent = [x.heure, x.lieu].filter(Boolean).join(', ');
       inscription(lien, x);
     } else if (lien) lien.dataset.date = x.date;
   };
   const accorderMur = (mur, evs) => {
-    const fiches = $$('.fiche', mur), modele = fiches.find(f => !$('.affiche img', f)); if (!fiches.length) return;
+    const fiches = $$('.fiche', mur), modeles = fiches.filter(f => !$('.affiche img', f)); if (!fiches.length) return;
     fiches.forEach(f => { const x = evs.find(y => y.ev === f.dataset.ev); if (x) accorderFiche(f, x); else f.remove(); });
-    if (modele) evs.filter(x => !fiches.some(f => f.dataset.ev === x.ev)).forEach(x => { const f = modele.cloneNode(true); f.dataset.sig = ''; accorderFiche(f, x); mur.append(f); });
+    if (modeles.length) evs.filter(x => !fiches.some(f => f.dataset.ev === x.ev)).forEach(x => { const f = modeles[parseInt(empreinte(x), 36) % modeles.length].cloneNode(true); // un motif et des couleurs différents d'un événement à l'autre
+      f.dataset.sig = ''; accorderFiche(f, x); mur.append(f); });
     const rang = f => f.dataset.date || '0';
     mur.append(...$$('.fiche', mur).sort((a, b) => rang(b).localeCompare(rang(a))));
   };
