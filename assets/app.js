@@ -144,6 +144,7 @@
     const p = el('p', undefined, 'lien-ev'), a = el('a', /^https:\/\/(www\.)?instagram\.com\//.test(u) ? 'Voir sur Instagram' : 'En savoir plus', 'lien');
     Object.assign(a, { href: u, target: '_blank', rel: 'noopener' }); p.append(a); return [p];
   };
+  const phrase = t => (/^.+?[.!?…](?=\s|$)/s.exec(t || '')?.[0] || t || '');
   const accorderFiche = (f, x) => {
     const memeTexte = f.dataset.sig === empreinte(x); if (memeTexte && f.dataset.date === x.date && f.dataset.fin === (x.fin || x.date)) return;
     const legende = $('.legende', f), lien = $('.si-avenir a', f) || $('.legende > a', f), pastille = $('.affiche-date', f);
@@ -154,7 +155,8 @@
       f.dataset.sig = empreinte(x); $('h3', f).textContent = x.titre;
       $$('p', legende).slice(1).forEach(p => p.remove());
       quand.after(...[x.organisateur.replace(/;\s*/g, ', '), [x.heure, x.lieu, x.places && `${x.places} places`].filter(Boolean).join(', '), x.description].filter(Boolean).map(t => el('p', t)), ...lienEv(x.lien));
-      const ou = $('.affiche-ou', f); if (ou) ou.textContent = [x.heure, x.lieu].filter(Boolean).join(', ');
+      const poser = (c, t) => { const n = $(c, f); if (n) n.textContent = t; };
+      poser('.affiche-resume', phrase(x.description)); poser('.affiche-qui', x.organisateur.replace(/;\s*/g, ', ')); poser('.affiche-ou', [x.heure, x.lieu].filter(Boolean).join(', '));
       inscription(lien, x);
     } else if (lien) lien.dataset.date = x.date;
   };
