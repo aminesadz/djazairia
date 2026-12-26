@@ -198,3 +198,4 @@ footer{background:var(--foret);color:var(--papier);padding-block:clamp(40px,6vw,
 @media(min-width:761px){.hero h1{font-size:clamp(36px,5.3vw,74px)}}
 .salles .agir{display:flex;flex-wrap:wrap;gap:10px;margin:auto 20px 20px}.salles .agir .bouton{margin:0}.plan-panier .actions{margin:0}.formules .menthe-wa{justify-content:center}.formules .bouton+.bouton{margin-top:-10px}
 .pack .menthe-wa{color:var(--nuit)}.pack .menthe-wa:hover{color:var(--menthe)}.salles [data-salle]:not([aria-pressed=true]){background:var(--blanc)}.salles [data-salle]:not([aria-pressed=true]):hover{background:var(--nuit)}
+@media(min-width:761px) and (max-width:1000px){.panneaux a::after{background:linear-gradient(transparent 18%,rgb(20 48 41/.8) 48%,rgb(20 48 41/.95))}}
