@@ -87,7 +87,7 @@
 
   // Le bloc d'offre a son propre lien WhatsApp : le bouton flottant s'efface tant qu'il est à l'écran, pour ne rien recouvrir
   const offre = $('.offre');
-  const couverts = new Set(), sansBouton = [offre, ...$$('.confiance .vous')].filter(Boolean);
+  const couverts = new Set(), sansBouton = [offre, ...$$('.confiance .vous, .preuve .vous')].filter(Boolean);
   if ('IntersectionObserver' in window) { const g = new IntersectionObserver(l => { l.forEach(x => couverts[x.isIntersecting ? 'add' : 'delete'](x.target)); document.body.classList.toggle('offre-visible', couverts.size > 0); }); sansBouton.forEach(x => g.observe(x)); }
 
   // Films en boucle (accueil, vernissage) : l'image d'abord, puis la vidéo une fois la page chargée et le film à l'écran. Un bouton l'arrête ; rien ne part seul si le visiteur limite les animations ou les données.
@@ -136,12 +136,13 @@
     if (!x.isIntersecting) return;
     guet.disconnect();
     const f = document.createElement('iframe');
-    f.src = insta.dataset.insta; f.title = 'La page Instagram de DjazairIA, en direct'; f.className = 'insta';
+    f.src = insta.dataset.insta; f.title = 'La page Instagram de DjazairIA, en direct'; f.className = 'insta'; f.tabIndex = -1;
+    // Rendu transparent, pas « visibility: hidden » : Instagram ne mesure rien dans un cadre masqué
     addEventListener('message', ev => {
       if (ev.source !== f.contentWindow || ev.origin !== 'https://www.instagram.com') return;
       let m; try { m = typeof ev.data === 'string' ? JSON.parse(ev.data) : ev.data; } catch { return; }
       if (m?.type !== 'MEASURE' || !(m.details?.height > 200)) return;
-      f.style.height = `${Math.min(Math.ceil(m.details.height), 1200)}px`; insta.classList.add('en-direct');
+      f.style.height = `${Math.min(Math.ceil(m.details.height), 1200)}px`; insta.classList.add('en-direct'); f.removeAttribute('tabindex');
     });
     insta.append(f);
   }, { rootMargin: '400px' }).observe(insta);
