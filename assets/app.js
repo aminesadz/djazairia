@@ -71,6 +71,31 @@
     montrer((suivant ? suivant.closest('.cal-volet') : volets.at(-1)).dataset.mois);
   });
 
+  // Bande de photos des événements : elle avance doucement, en boucle. Elle s'arrête au survol, au toucher, au clavier, hors de l'écran, par le bouton, et ne bouge pas si le visiteur a réduit les animations.
+  $$('.vie-bande').forEach(bande => {
+    const liste = $('ul', bande), bouton = $('.vie-pause', bande.closest('.vie'));
+    if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+    [...liste.children].forEach(li => { const c = li.cloneNode(true); c.setAttribute('aria-hidden', 'true'); liste.append(c); });
+    const moitie = () => liste.children[liste.children.length / 2].offsetLeft - liste.children[0].offsetLeft;
+    let x = 0, avant = 0, vu = false, arret = false, survol = false, reprise = 0, image = 0;
+    const pas = t => {
+      image = 0;
+      const ecoule = Math.min(t - avant, 50); avant = t;
+      if (!vu || arret) return;
+      if (survol || t < reprise) x = bande.scrollLeft;
+      else { x += ecoule * .035; const m = moitie(); if (x >= m) x -= m; bande.scrollLeft = x; }
+      image = requestAnimationFrame(pas);
+    };
+    const lancer = () => { if (!image && vu && !arret) { x = bande.scrollLeft; avant = performance.now(); image = requestAnimationFrame(pas); } };
+    const main = () => { reprise = performance.now() + 4000; };
+    bande.addEventListener('pointerenter', ev => { survol = ev.pointerType === 'mouse'; });
+    bande.addEventListener('pointerleave', () => { survol = false; });
+    ['touchstart', 'touchmove', 'wheel', 'keydown'].forEach(n => bande.addEventListener(n, main, { passive: true }));
+    bouton.hidden = false;
+    bouton.addEventListener('click', () => { arret = !arret; bouton.textContent = arret ? 'Relancer' : 'Mettre en pause'; lancer(); });
+    new IntersectionObserver(([v]) => { vu = v.isIntersecting; lancer(); }).observe(bande);
+  });
+
   // Longues listes : huit cartes, le reste sur demande
   $$('[data-replie]').forEach(l => {
     if (l.children.length < 10) return;
