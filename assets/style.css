@@ -362,6 +362,13 @@ html{scroll-padding-top:64px}
 @media(max-width:374px){header .logo img{height:22px}header .bouton,header .burger{padding-inline:8px}}
 @media(prefers-reduced-motion:reduce){header *{transition:none!important}}
 @media(min-width:1280px){header #menu>.bouton{min-height:34px;align-self:center;padding-block:3px}header.fine #menu>.bouton{min-height:30px;padding-block:1px}}
+
+/* Photo de coworking en largeur : quatre visages à garder (Amine, 26 déc. 2026) */
+.arche.large-photo{width:min(100%,560px);aspect-ratio:4/3;border-radius:110px 110px 0 0}
+.portes{grid-template-columns:1.6fr 1fr 1fr}.portes>div:first-child .arche{aspect-ratio:192/170;border-radius:130px 130px 0 0}.portes>div:first-child img{object-position:42% 50%}
+@media(max-width:760px){.arche.large-photo{width:100%;border-radius:70px 70px 0 0}.portes{align-items:start}.portes>div:first-child{flex-basis:88%}.portes>div:first-child .arche{aspect-ratio:4/3;border-radius:70px 70px 0 0}}
+/* Boutons du plan : l'état enfoncé garde son dessin lisible */
+.plan .plan-gestes button[aria-pressed=true]{background:var(--orange)}
 /*langues*/
 .langues{margin-left:4px}header .langues button{display:flex;align-items:center;justify-content:center;gap:7px;min-width:44px;min-height:44px;margin:0;padding:0 6px;font:700 16px var(--texte);color:var(--nuit);pointer-events:auto}header .langues button::after{display:block}
 header .langues ul{position:absolute;left:auto;right:0;top:100%;min-width:150px;padding:8px 0;background:var(--papier);border:2px solid var(--foret);visibility:hidden;opacity:0}header .langues.ouvert ul{visibility:visible;opacity:1}@media(hover:hover){header .langues:hover ul{visibility:visible;opacity:1}}header .langues li a{display:flex;align-items:center;font:500 17px var(--texte);letter-spacing:0;padding:0 18px;min-height:46px;text-decoration:none}header .langues [aria-current]{font-weight:700;background:var(--trame);box-shadow:inset 5px 0 var(--orange);text-decoration:none}
