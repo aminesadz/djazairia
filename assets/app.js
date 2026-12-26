@@ -109,6 +109,27 @@
     new IntersectionObserver(([v]) => { vu = v.isIntersecting; lancer(); }).observe(bande);
   });
 
+  // Barre du haut : encore plus fine dès qu'on descend. Deux seuils, pour ne pas hésiter autour d'une même position.
+  const haut = $('header');
+  if (haut) addEventListener('scroll', () => { const f = haut.classList.contains('fine'); if (!f && scrollY > 120) haut.classList.add('fine'); else if (f && scrollY < 40) haut.classList.remove('fine'); }, { passive: true });
+
+  // Panneau « Salles » de l'accueil : une salle toutes les 3 secondes. Bouton pour arrêter ; rien ne bouge si le visiteur a réduit les animations.
+  $$('.defile').forEach(d => {
+    const vues = $$('.vue', d);
+    if (matchMedia('(prefers-reduced-motion:reduce)').matches || !('IntersectionObserver' in window)) return;
+    let n = 0, vu = false, arret = false;
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'defile-pause'; b.textContent = 'Pause'; b.setAttribute('aria-label', 'Arrêter le défilement des salles');
+    d.closest('a').after(b);
+    b.addEventListener('click', () => { arret = !arret; b.textContent = arret ? 'Relancer' : 'Pause'; b.setAttribute('aria-label', arret ? 'Relancer le défilement des salles' : 'Arrêter le défilement des salles'); });
+    new IntersectionObserver(([x]) => { vu = x.isIntersecting; if (vu) $$('img', d).forEach(i => { i.loading = 'eager'; }); }).observe(d);
+    setInterval(() => {
+      if (!vu || arret || document.hidden) return;
+      n = (n + 1) % vues.length;
+      vues.forEach((v, i) => { v.classList.toggle('ici', i === n); v.classList.toggle('avant', i === (n + vues.length - 1) % vues.length); v.toggleAttribute('aria-hidden', i !== n); if (i !== n) v.setAttribute('aria-hidden', 'true'); });
+    }, 3000);
+  });
+
   // Longues listes : huit cartes, le reste sur demande
   $$('[data-replie]').forEach(l => {
     if (l.children.length < 10) return;
@@ -185,10 +206,8 @@
     insta.append(f);
   }, { rootMargin: '400px' }).observe(insta);
 
-  // Google Maps : chargée seulement à la demande
   // Vidéos de la page Médias : YouTube n'est appelé qu'au clic
   document.addEventListener('click', ev => { const b = ev.target.closest('[data-yt]'); if (!b) return; const f = document.createElement('iframe'); f.src = `https://www.youtube-nocookie.com/embed/${b.dataset.yt}?autoplay=1&start=${b.dataset.debut}`; f.title = b.dataset.nom; f.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture'; f.allowFullscreen = true; f.referrerPolicy = 'strict-origin-when-cross-origin'; f.className = 'video-presse'; b.closest('li').append(f); f.focus(); b.remove(); });
-  document.addEventListener('click', ev => { const b = ev.target.closest('[data-carte]'); if (!b) return; const f = document.createElement('iframe'); f.src = b.dataset.carte; f.title = 'Carte : DjazairIA à Alger Centre'; f.referrerPolicy = 'no-referrer-when-downgrade'; const c = $('.venir-carte', b.closest('.venir')); c.replaceChildren(f); f.focus(); b.remove(); });
 
   // Globe de la diaspora : chargé à son approche
   const boule = $('.globe');
