@@ -657,9 +657,9 @@
       aVue(avec, f => { const { a, p } = evs[f.dataset.ev]; if (a) habiller(f, a, false); else if (!$('.affiche img', f)) habiller(f, p[0], true); }, '300px');
     }).catch(() => {});
   });
-  // Accueil : la bande de photos ; ailleurs : le calendrier. Lus quand ils approchent de l'écran
+  // Accueil : le calendrier seul, quand il approche de l'écran
   $$('.fiches[data-envoi]').forEach(z => agendaVif(z.dataset.envoi).then(d => poserFiches(z, z.dataset.envoi, d.formateurs || [], d.agenda || [])).catch(() => {}));
-  $$('.calendrier[data-envoi], .vie-bande[data-envoi]').forEach(c => { const v = new IntersectionObserver(([x]) => { if (x.isIntersecting) { v.disconnect(); agendaVif(c.dataset.envoi).catch(() => {}); } }, { rootMargin: '600px' }); v.observe(c); });
+  $$('.calendrier[data-envoi]').forEach(c => { const v = new IntersectionObserver(([x]) => { if (x.isIntersecting) { v.disconnect(); agendaVif(c.dataset.envoi).catch(() => {}); } }, { rootMargin: '600px' }); v.observe(c); });
 
   const vues = $$('[data-page]');
   // Étapes d'un article : le numéro mène au paragraphe
