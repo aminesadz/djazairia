@@ -6,8 +6,8 @@ window.plan3D = zone => {
   const T = THREE, calme = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const C = { papier: '#ECEDE7', blanc: '#F8F9F5', foret: '#1F473E', nuit: '#143029', orange: '#F38F1E', menthe: '#3DDC97', bois: '#C98B52', siege: '#D9D2C3', rideau: '#6E1E2B', mer: '#2F86B5' };
   const MUR = 1.35, EP = .2, pieces = plan.pieces, X = Math.max(...pieces.map(p => p.x + p.l)), Z = Math.max(...pieces.map(p => p.z + p.p));
-  // Accueil : l'immeuble posé sur le boulevard, avec le parking et le métro. Directions d'après la carte (data/acces.json) : la mer à l'est (z négatif), le parking au sud (x positif), le métro au nord-ouest. Distances resserrées.
-  const QUARTIER = 'quartier' in zone.dataset, SOL = -4.6, LIEUX = QUARTIER ? { parking: { x: 19.6, z: -8.6, l: 8, p: 7.4, y: -1.2 }, metro: { x: -9.8, z: .6, l: 3.4, p: 5.4, y: -1.9 } } : {}, MER = QUARTIER ? { y: -5.1, z: -7.2 } : { y: -.95, z: 0 };
+  // Accueil : l'immeuble posé sur le boulevard, avec le parking et le métro. Directions d'après la carte (data/acces.json) : la mer à l'est (z négatif), le parking au sud, côté mer (x positif, z négatif), le métro au nord-ouest, côté Sefar. Distances resserrées.
+  const QUARTIER = 'quartier' in zone.dataset, SOL = -4.6, LIEUX = QUARTIER ? { parking: { x: 16.4, z: -16.8, l: 8, p: 7.4, y: -1.2 }, metro: { x: -9.4, z: 14.2, l: 3.4, p: 5.4, y: -1.9 } } : {}, MER = QUARTIER ? { y: -5.1, z: -7.2 } : { y: -.95, z: 0 };
 
   const rendu = new T.WebGLRenderer({ antialias: true, alpha: true });
   rendu.setPixelRatio(Math.min(devicePixelRatio, innerWidth < 760 ? 1.75 : 2));
@@ -88,7 +88,7 @@ window.plan3D = zone => {
   // Les bateaux naviguent sans cesse, chacun sur sa ligne ; aux bords de la mer ils s'effacent en rapetissant. Aucun logo de compagnie.
   const toujours = [], bateau = (z, v, x0, dessin) => {
     const l = lot(); dessin((c, x, y, z, a, b, d) => l.pose('boite', c, x, y, z, a, b, d), (c, x, y, z, a, b, d) => l.pose('rond', c, x, y, z, a, b, d));
-    const g = l.groupe(), long = X + 8; g.children.forEach(m => m.castShadow = false); g.position.z = z + MER.z; g.rotation.y = v < 0 ? Math.PI : 0; scene.add(g);
+    const g = l.groupe(), long = QUARTIER ? 16.4 : X + 8; g.children.forEach(m => m.castShadow = false); g.position.z = z + MER.z; g.rotation.y = v < 0 ? Math.PI : 0; scene.add(g);
     const f = t => { const u = ((x0 + v * t) % long + long) % long, k = Math.min(1, u / 1.6, (long - u) / 1.6); g.position.x = u - 4; g.position.y = MER.y + Math.sin(t * 1.1 + x0) * .025; g.rotation.z = Math.sin(t * .8 + x0) * .012; g.scale.setScalar(Math.max(.001, k)); }; toujours.push(f); f(0);
   };
   bateau(-9.9, .34, 9, (b, r) => { b(C.blanc, 0, .3, 0, 4.4, .6, 1.1); b(C.blanc, 2.35, .36, 0, .5, .48, .7); b(C.foret, 0, .1, 0, 4.42, .16, 1.12); b(C.papier, -.1, .78, 0, 3.5, .36, .9); b('#2F5D77', -.1, .8, 0, 3.52, .12, .92); b(C.blanc, .3, 1.1, 0, 2.2, .3, .75); b('#2F5D77', 1.1, 1.12, 0, .64, .12, .77); r(C.orange, -.6, 1.5, 0, .4, .6, .4); r(C.nuit, -.6, 1.82, 0, .42, .08, .42); }); // ferry
@@ -103,20 +103,21 @@ window.plan3D = zone => {
   if (QUARTIER) {
     const pose = bati.pose, sol = (c, x1, x2, z1, z2, y = 0, h = .1) => pose('boite', c, (x1 + x2) / 2, SOL + y - h / 2, (z1 + z2) / 2, x2 - x1, h, z2 - z1);
     sol('#DDD6C8', -11, 28.2, -9.2, 27.4, 0, .5); sol('#6B7772', -11, 28.2, -6.6, -3.2, .02, .02); sol('#6B7772', -5.6, -3.4, -3.2, 27.4, .02, .02); // boulevard et rue
+    sol('#E9E1D0', 15.4, 25.6, -17.6, -9, .02, .9); // quai du parking, côté mer
     for (let x = -10.4; x < 28; x += 1.5) sol(C.papier, x, x + .8, -4.96, -4.84, .03, .01); for (let z = -1.6; z < 27; z += 1.5) sol(C.papier, -4.56, -4.44, z, z + .8, .03, .01);
-    for (const [x1, x2, z1, z2] of [[-5.5, -3.5, -2.9, -1.3], [17.6, 19, -6.5, -3.3]]) for (let k = 0; k < 6; k++) x2 - x1 > 1.6 ? sol(C.blanc, x1 + .1 + k * .34, x1 + .28 + k * .34, z1, z2, .035, .01) : sol(C.blanc, x1, x2, z1 + .15 + k * .54, z1 + .43 + k * .54, .035, .01);
+    for (const [x1, x2, z1, z2] of [[-5.5, -3.5, -2.9, -1.3], [-5.5, -3.5, 18.1, 19.7], [17.6, 19, -6.5, -3.3]]) for (let k = 0; k < 6; k++) x2 - x1 > 1.6 ? sol(C.blanc, x1 + .1 + k * .34, x1 + .28 + k * .34, z1, z2, .035, .01) : sol(C.blanc, x1, x2, z1 + .15 + k * .54, z1 + .43 + k * .54, .035, .01);
     // Les étages du dessous, simplifiés
     for (const p of pieces) pose('boite', '#EFEBE0', p.x + p.l / 2, (SOL - .63) / 2, p.z + p.p / 2, p.l + .2, -SOL - .63, p.p + .2);
     const baies = (n, x, z, dx, dz) => { for (let i = 0; i < n; i++) for (const y of [-1.35, -2.35, -3.35]) pose('boite', y < -3 ? C.nuit : '#7FA9BC', x + dx * i, y, z + dz * i, dx ? .62 : .08, .62, dz ? .62 : .08); };
     baies(11, 2, -.12, 1.4, 0); baies(6, 1.18, 14, 0, 2.1); baies(4, 1.18, .9, 0, 1.4); baies(5, 2, 25.92, 1.3, 0); baies(3, 16.51, 1, 0, 2);
     pose('boite', C.orange, 14.9, SOL + .75, -.16, 1, 1.5, .12); // l'entrée, sur le boulevard
     // Immeubles voisins, volontairement neutres
-    for (const [x1, x2, z1, z2, h, c] of [[17.8, 27.6, .2, 9.4, 3.1, '#E9E3D5'], [17.8, 27.6, 11.4, 25.6, 2.5, '#E3DCCB'], [-10.8, -6.4, 8.4, 17, 1.7, '#E9E3D5'], [-10.8, -6.4, 19, 27, 1.7, '#E3DCCB']]) {
+    for (const [x1, x2, z1, z2, h, c] of [[17.8, 27.6, .2, 9.4, 3.1, '#E9E3D5'], [17.8, 27.6, 11.4, 25.6, 2.5, '#E3DCCB'], [-10.8, -6.4, .8, 12, 1.7, '#E9E3D5'], [-10.8, -6.4, 21.4, 27, 1.7, '#E3DCCB']]) {
       pose('boite', c, (x1 + x2) / 2, SOL + h / 2, (z1 + z2) / 2, x2 - x1, h, z2 - z1); pose('boite', '#D8D1C1', (x1 + x2) / 2, SOL + h, (z1 + z2) / 2, x2 - x1 + .2, .12, z2 - z1 + .2);
       for (let y = .7; y < h - .3; y += .9) { for (let z = z1 + .8; z < z2 - .4; z += 1.2) for (const x of [x1, x2]) pose('boite', '#9DB9C4', x, SOL + y, z, .06, .5, .5); for (let x = x1 + .8; x < x2 - .4; x += 1.2) pose('boite', '#9DB9C4', x, SOL + y, z2, .5, .5, .06); }
     }
     const palmier = (x, z) => { pose('rond', '#9A7448', x, SOL + .75, z, .13, 1.5, .13); for (let i = 0; i < 6; i++) pose('boule', '#3E7D4F', x + Math.cos(i * 1.05) * .34, SOL + 1.52, z + Math.sin(i * 1.05) * .34, .62, .2, .3, -i * 1.05); };
-    for (let x = -9; x < 18; x += 3) palmier(x, -7.6); for (let z = 1; z < 26; z += 4) palmier(-2.7, z);
+    for (let x = -9; x < 28; x += 3) if (x !== 18) palmier(x, -7.6); for (let z = 1; z < 26; z += 4) palmier(-2.7, z);
     const auto = (x, z, c, tour = 0) => { const s = Math.sin(tour), k = Math.cos(tour); pose('boite', c, x, SOL + .27, z, 1.25, .28, .62, tour); pose('boite', '#CFE3EA', x, SOL + .5, z, .7, .2, .54, tour); pose('boite', c, x, SOL + .61, z, .66, .05, .54, tour); for (const i of [-.4, .4]) for (const j of [-.28, .28]) pose('boule', C.nuit, x + i * k + j * s, SOL + .15, z - i * s + j * k, .25, .25, .25); };
     { // Parking : des places, et la terrasse du café au-dessus d'une partie
       const { x, z, l, p } = LIEUX.parking; sol('#59645F', x, x + l, z, z + p - 2, .04, .04); for (let i = 0; i <= 5; i++) for (const d of [z + .1, z + 3.3]) sol(C.blanc, x + .25 + i * 1.5, x + .31 + i * 1.5, d, d + 1.8, .05, .01);
@@ -132,7 +133,7 @@ window.plan3D = zone => {
     }
     // Les deux trajets à pied, en pointillés orange
     const M = LIEUX.metro, K = LIEUX.parking, porteX = 14.9;
-    TRAJETS.push([[M.x + 1.7, M.z + 4.7], [-6, M.z + 4.7], [-6, -2.1], [-2, -2.1], [-2, -1.7], [porteX, -1.7], [porteX, -.5]], [[K.x + 3.6, K.z + 2.6], [K.x - .9, K.z + 2.6], [18.3, -6.9], [18.3, -2], [porteX, -2], [porteX, -.5]]);
+    TRAJETS.push([[M.x + 1.7, M.z + 4.7], [-1.4, M.z + 4.7], [-1.4, -1.7], [porteX, -1.7], [porteX, -.5]], [[K.x + 5.2, K.z + 2.8], [18.3, K.z + 2.8], [18.3, -6.9], [18.3, -2], [porteX, -2], [porteX, -.5]]);
     TRAJETS.forEach(t => { for (let i = 1; i < t.length; i++) { const [a, b] = t[i - 1], [c, d] = t[i], n = Math.hypot(c - a, d - b); for (let k = .2; k < n; k += .62) pose('rond', C.orange, a + (c - a) * k / n, SOL + .07, b + (d - b) * k / n, .26, .05, .26); } });
     // Quelques voitures sur le boulevard
     [[-5.75, 1.5, 4, '#F8F9F5'], [-5.75, 1.5, 24, C.orange], [-4.05, -1.3, 12, '#2F5D77'], [-4.05, -1.3, 31, '#E8C547']].forEach(([z, v, x0, c]) => {
@@ -458,9 +459,9 @@ window.plan3D = zone => {
   const vue = { x: 0, z: 0, d: 40, a: 0, h: 0 }; let but = { ...vue }, choix = '', scenique = '', zoom = 1, base, attente = 0, L = 1, H = 1;
   const angle = () => L > H * 1.1 ? -1.12 : -.3; // écran large : l'espace s'étire dans la largeur
   const cadrer = () => {
-    const p = scenique === 'defile' ? CADRE : pieces.find(q => q.id === choix) || LIEUX[choix], large = L > H * 1.1, demi = p ? Math.max(p.l, p.p) * (LIEUX[choix] ? 1.15 : .78) : QUARTIER ? (large ? 19.6 : 19) : Math.hypot(X, Z) / 2 * (large ? 1.04 : .9);
+    const p = scenique === 'defile' ? CADRE : pieces.find(q => q.id === choix) || LIEUX[choix], large = L > H * 1.1, demi = p ? Math.max(p.l, p.p) * (LIEUX[choix] ? 1.15 : .78) : QUARTIER ? (large ? 23.2 : 20) : Math.hypot(X, Z) / 2 * (large ? 1.04 : .9);
     const tan = Math.tan(camera.fov * Math.PI / 360), d = Math.max(demi / (tan * camera.aspect), demi * .82 / tan);
-    but.x = p ? p.x + p.l / 2 : X / 2; but.z = p ? p.z + p.p / 2 : Z / 2 + (L > H * 1.1 ? -.5 : .8); if (!p && QUARTIER) { but.x = large ? 6.4 : 7.4; but.z = large ? 6 : 5; } but.d = d / zoom; base = { x: but.x, z: but.z, d };
+    but.x = p ? p.x + p.l / 2 : X / 2; but.z = p ? p.z + p.p / 2 : Z / 2 + (L > H * 1.1 ? -.5 : .8); if (!p && QUARTIER) { but.x = large ? 2.8 : 6.8; but.z = large ? 7 : 5.6; } but.d = d / zoom; base = { x: but.x, z: but.z, d };
   };
   const etiquettes = [...scene3d.querySelectorAll('.plan-nom')], v3 = new T.Vector3();
   const peindre = () => {
@@ -477,8 +478,18 @@ window.plan3D = zone => {
   const vivre = () => {
     minuteur = 0; if (!visible || arret || document.hidden) return;
     const t = performance.now(), dt = t - avant; avant = t; retard = retard * .9 + (dt > rythme * 1.9 ? .1 : 0); if (retard > .6 && rythme < 130) { rythme *= 1.4; retard = 0; }
-    avancer(Math.min(dt, 200) / 1000); dessiner(); minuteur = setTimeout(vivre, rythme);
+    avancer(Math.min(dt, 200) / 1000); tourner(Math.min(dt, 200) / 1000); dessiner(); minuteur = setTimeout(vivre, rythme);
   };
+  // Accueil : les ambiances se suivent toutes seules, dans l'ordre des boutons, tant que le plan est à l'écran. Dès que le visiteur choisit, tourne ou zoome, il garde la main.
+  const boutons = [...zone.querySelectorAll('[data-ambiance]')]; let tour = QUARTIER && !calme, passe = 0;
+  const jouer = a => { const avant = scenique; ambiance(a); if (SCENES[a] || avant) choisir(a === 'tournage' ? SCENES[a] : '', SCENES[a] ? a : ''); };
+  const tourner = dt => {
+    if (!tour) return; let i = boutons.findIndex(b => b.getAttribute('aria-pressed') === 'true'); const duree = boutons[i].dataset.ambiance === 'defile' ? 12 : 8;
+    if ((passe += dt) >= duree) { passe = 0; i = (i + 1) % boutons.length; jouer(boutons[i].dataset.ambiance); }
+    zone.style.setProperty('--avance', (passe / duree).toFixed(3));
+  };
+  const finTour = () => { if (tour) { tour = false; delete zone.dataset.tour; } };
+  if (tour) zone.dataset.tour = '';
   const relancer = () => { if (!minuteur) { avant = performance.now(); vivre(); } };
   new IntersectionObserver(l => { visible = l[l.length - 1].isIntersecting; relancer(); }).observe(scene3d); document.addEventListener('visibilitychange', relancer);
   const choisir = (id, scene = '') => {
@@ -492,7 +503,7 @@ window.plan3D = zone => {
   // Zoom : le point du sol visé par la souris reste sous elle ; en reculant, la vue se recentre. Rend faux quand la limite est atteinte.
   const ZOOM = [.7, 4], visee = new T.Raycaster();
   const zoomer = (f, ev) => {
-    const avant = zoom; zoom = Math.min(ZOOM[1], Math.max(ZOOM[0], zoom * f)); if (Math.abs(zoom - avant) < 1e-4) return false;
+    finTour(); const avant = zoom; zoom = Math.min(ZOOM[1], Math.max(ZOOM[0], zoom * f)); if (Math.abs(zoom - avant) < 1e-4) return false;
     f = zoom / avant;
     if (f > 1 && ev) {
       const c = toile.getBoundingClientRect(); visee.setFromCamera(new T.Vector2((ev.clientX - c.left) / c.width * 2 - 1, 1 - (ev.clientY - c.top) / c.height * 2), camera);
@@ -520,23 +531,24 @@ window.plan3D = zone => {
   let prise = null, ecart = 0; const doigts = new Map();
   toile.setAttribute('aria-hidden', 'true');
   const distance = () => { const [a, b] = [...doigts.values()]; return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); };
-  toile.addEventListener('pointerdown', ev => { if (ev.pointerType === 'touch') doigts.set(ev.pointerId, ev); if (doigts.size === 2) { ecart = distance(); if (prise) prise.total = 99; } if (prise) return; prise = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, total: 0 }; toile.setPointerCapture(ev.pointerId); });
+  toile.addEventListener('pointerdown', ev => { if (ev.pointerType === 'touch') doigts.set(ev.pointerId, ev); if (doigts.size === 2) { ecart = distance(); if (prise) prise.total = 99; } if (prise) return; prise = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, total: 0, cote: 0 }; toile.setPointerCapture(ev.pointerId); });
   toile.addEventListener('pointermove', ev => {
     if (doigts.has(ev.pointerId)) doigts.set(ev.pointerId, ev);
     if (doigts.size === 2) { const d = distance(), [a, b] = [...doigts.values()]; if (ecart) zoomer(d / ecart, { clientX: (a.clientX + b.clientX) / 2, clientY: (a.clientY + b.clientY) / 2 }); ecart = d; if (prise?.id === ev.pointerId) { prise.x = ev.clientX; prise.y = ev.clientY; } return; }
     if (prise?.id !== ev.pointerId) return; const dx = ev.clientX - prise.x, dy = ev.clientY - prise.y; prise.x = ev.clientX; prise.y = ev.clientY; prise.total += Math.abs(dx) + Math.abs(dy);
+    if ((prise.cote += Math.abs(dx)) > 8) finTour(); // un glissé vertical sur téléphone fait seulement défiler la page
     but.a -= dx * .006; if (ev.pointerType !== 'touch') but.h = Math.min(1.5, Math.max(.45, but.h + dy * .005)); dessiner();
   });
   toile.addEventListener('pointercancel', ev => { doigts.delete(ev.pointerId); prise = null; });
   toile.addEventListener('pointerup', ev => {
     doigts.delete(ev.pointerId);
-    if (prise?.id !== ev.pointerId) return; const clic = prise.total < 6; prise = null; if (!clic) return;
+    if (prise?.id !== ev.pointerId) return; const clic = prise.total < 6; prise = null; if (!clic) return; finTour();
     const r = toile.getBoundingClientRect(), rayon = new T.Raycaster(); rayon.setFromCamera(new T.Vector2((ev.clientX - r.left) / r.width * 2 - 1, 1 - (ev.clientY - r.top) / r.height * 2), camera);
     const p = rayon.intersectObjects(sols)[0]?.object.userData.piece; const id = p?.aile || (p?.nom && p.id); choisir(id && id !== choix ? id : '');
   });
   zone.addEventListener('click', ev => {
-    const c = ev.target.closest('button'); if (!c) return;
-    if (c.dataset.ambiance) { const a = c.dataset.ambiance, avant = scenique; ambiance(a); if (SCENES[a] || avant) choisir(a === 'tournage' ? SCENES[a] : '', SCENES[a] ? a : ''); }
+    const c = ev.target.closest('button'); if (!c) return; if (c.dataset.geste !== 'pause') finTour();
+    if (c.dataset.ambiance) jouer(c.dataset.ambiance);
     if ('piece' in c.dataset) choisir(c.dataset.piece);
     const g = c.dataset.geste; if (!g) return;
     if (g === 'plus' || g === 'moins') zoomer(g === 'plus' ? 1.25 : .8);

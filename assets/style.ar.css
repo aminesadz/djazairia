@@ -410,6 +410,9 @@ html{scroll-padding-top:64px}
 article .kiln-partenaires,.article .kiln-partenaires{border:0;background:#14110f;color:#fbf4ea;border-radius:20px;padding:24px;margin-block:28px}@media(max-width:760px){.kiln-partenaires ul{display:grid;grid-template-columns:1fr 1fr}.kiln-partenaires li{width:auto}.kiln-partenaires .rangs,.kiln-partenaires .rangs>div{width:100%}}
 @media(max-width:760px){.plan[data-quartier] .asc{display:none}}
 
+
+.plan[data-tour] .plan-choix button[aria-pressed=true]{position:relative}.plan[data-tour] .plan-choix button[aria-pressed=true]::after{content:'';position:absolute;inset:auto 0 0;height:5px;background:var(--nuit);transform:scaleX(var(--avance,0));transform-origin:right}
+
 .langues{margin-right:4px}header .langues button{display:flex;align-items:center;justify-content:center;gap:7px;min-width:44px;min-height:44px;margin:0;padding:0 6px;font:700 16px var(--texte);color:var(--nuit);pointer-events:auto}header .langues button::after{display:block}
 header .langues ul{position:absolute;right:auto;left:0;top:100%;min-width:150px;padding:8px 0;background:var(--papier);border:2px solid var(--foret);visibility:hidden;opacity:0}header .langues.ouvert ul{visibility:visible;opacity:1}@media(hover:hover){header .langues:hover ul{visibility:visible;opacity:1}}header .langues li a{display:flex;align-items:center;font:500 17px var(--texte);letter-spacing:0;padding:0 18px;min-height:46px;text-decoration:none}header .langues [aria-current]{font-weight:700;background:var(--trame);box-shadow:inset -5px 0 var(--orange);text-decoration:none}
 @media(min-width:1280px){header .langues{order:9;margin-right:-6px}#menu{gap:clamp(12px,1.7vw,34px)}}
@@ -425,6 +428,7 @@ body{line-height:1.75}h1,h2,h3,.geant,.manifeste{line-height:1.3!important}.hero
 .bouton{line-height:1.4}
 input[type=tel],input[type=email]{direction:ltr;text-align:right}
 .affiche-resume,.affiche-qui,.affiche-ou,.mur .legende p{unicode-bidi:plaintext;text-align:right}
+.plan .plan-nom{right:auto;left:0}
 .vie-bande,.plan-vue{direction:ltr}.vie-bande figcaption,.plan-nom{direction:rtl}
 .formules li li::before,.coches li::before{border-width:0 3px 3px 0;transform:rotate(42deg)}
 [data-multi][aria-pressed=true]::after{border-width:0 3px 3px 0!important;transform:rotate(42deg)!important}
