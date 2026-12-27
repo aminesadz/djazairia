@@ -368,12 +368,9 @@ html{scroll-padding-top:64px}
 
 /* Photo de coworking en largeur : quatre visages à garder (Amine, 26 déc. 2026) */
 .arche.large-photo{width:min(100%,560px);aspect-ratio:4/3;border-radius:110px 110px 0 0}
-/* Accueil, trois panneaux égaux ; celui sous la souris ou au clavier s'élargit (Amine, 26 déc. 2026). La hauteur ne bouge pas. */
-@media(min-width:761px){.portes{--haut:clamp(320px,36vw,540px);min-height:calc(var(--haut) + 122px);transition:grid-template-columns .55s cubic-bezier(.2,.8,.2,1)}.portes .arche{aspect-ratio:auto;height:var(--haut)}.portes .nom{font-size:clamp(17px,1.9vw,29px);white-space:nowrap}.portes .dire{min-height:3.1em;margin-bottom:12px}.portes a:hover img{transform:none}
-.portes:has(>div:nth-child(1) a:focus-visible){grid-template-columns:1.4fr .8fr .8fr}.portes:has(>div:nth-child(2) a:focus-visible){grid-template-columns:.8fr 1.4fr .8fr}.portes:has(>div:nth-child(3) a:focus-visible){grid-template-columns:.8fr .8fr 1.4fr}
-@media(hover:hover){.portes:has(>div:nth-child(1):hover){grid-template-columns:1.4fr .8fr .8fr}.portes:has(>div:nth-child(2):hover){grid-template-columns:.8fr 1.4fr .8fr}.portes:has(>div:nth-child(3):hover){grid-template-columns:.8fr .8fr 1.4fr}}}
-@media(prefers-reduced-motion:reduce){.portes{transition:none}}.portes>div:first-child img{object-position:14% 50%;transition:object-position .55s cubic-bezier(.2,.8,.2,1)}
-@media(min-width:761px){.portes>div:first-child:has(a:focus-visible) img{object-position:46% 50%}.portes:has(>div:nth-child(n+2) a:focus-visible)>div:first-child img{object-position:4% 50%}@media(hover:hover){.portes>div:first-child:hover img{object-position:46% 50%}.portes:has(>div:nth-child(n+2):hover)>div:first-child img{object-position:4% 50%}}}@media(prefers-reduced-motion:reduce){.portes>div:first-child img{transition:none}}
+/* Accueil, trois panneaux égaux et de taille fixe : ils ne s'élargissent plus au survol (Amine, 27 déc. 2026, 1 h 59 UTC) */
+@media(min-width:761px){.portes{--haut:clamp(320px,36vw,540px);min-height:calc(var(--haut) + 122px)}.portes .arche{aspect-ratio:auto;height:var(--haut)}.portes .nom{font-size:clamp(17px,1.9vw,29px);white-space:nowrap}.portes .dire{min-height:3.1em;margin-bottom:12px}.portes a:hover img{transform:none}}
+.portes>div:first-child img{object-position:14% 50%}
 @media(max-width:760px){.arche.large-photo{width:100%;border-radius:70px 70px 0 0}.portes{align-items:start}}
 /* Boutons du plan : l'état enfoncé garde son dessin lisible */
 .plan .plan-gestes button[aria-pressed=true]{background:var(--orange)}
@@ -416,6 +413,9 @@ article .kiln-partenaires,.article .kiln-partenaires{border:0;background:#14110f
 
 /* KILN : quatre photos de l'édition 2025 */
 .kiln .kiln-quatre{display:grid;grid-template-columns:1fr 1fr;gap:10px}.kiln .kiln-quatre img{aspect-ratio:1;object-position:50% 25%;border-radius:clamp(12px,1.4vw,20px)}.kiln-quatre figcaption{grid-column:1/-1;margin-top:2px}.kiln-photos{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-block:28px}.kiln-photos figure.ref{margin:0}.kiln-photos figure.ref img{display:block;width:100%;height:auto;max-height:none;aspect-ratio:4/5;object-fit:cover}.kiln-photos figure.ref figcaption{font-size:clamp(15px,1.2vw,17px);line-height:1.4}
+.pays-diaspora{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px 18px;font-size:16px}.pays-diaspora li{display:flex;align-items:center;gap:8px}.pays-diaspora .drapeau{width:26px;height:auto;flex:none;border:1px solid rgba(16,46,40,.25)}
+.kiln .kiln-parrain{margin-top:16px;font-weight:700}.kiln-partenaires .parrain li{width:330px;max-width:100%;flex-direction:row;justify-content:flex-start;gap:12px}.kiln-partenaires .parrain li img{max-height:72px;width:72px}.kiln-partenaires .parrain li span{line-height:1.25}
+@media(max-width:760px){.kiln-partenaires .parrain li{width:auto;grid-column:1/-1}}
 /*langues*/
 .langues{margin-left:4px}header .langues button{display:flex;align-items:center;justify-content:center;gap:7px;min-width:44px;min-height:44px;margin:0;padding:0 6px;font:700 16px var(--texte);color:var(--nuit);pointer-events:auto}header .langues button::after{display:block}
 header .langues ul{position:absolute;left:auto;right:0;top:100%;min-width:150px;padding:8px 0;background:var(--papier);border:2px solid var(--foret);visibility:hidden;opacity:0}header .langues.ouvert ul{visibility:visible;opacity:1}@media(hover:hover){header .langues:hover ul{visibility:visible;opacity:1}}header .langues li a{display:flex;align-items:center;font:500 17px var(--texte);letter-spacing:0;padding:0 18px;min-height:46px;text-decoration:none}header .langues [aria-current]{font-weight:700;background:var(--trame);box-shadow:inset 5px 0 var(--orange);text-decoration:none}
