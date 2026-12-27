@@ -267,10 +267,10 @@ const nomSalle = (n => x => n[x] || x)({"Tout l’espace":"الفضاء بالك
     const arriver = () => { let s = location.hash.slice(1); try { s = decodeURIComponent(s); } catch {} const l = [...liste.children].find(x => x.id === s); if (l) { l.scrollIntoView(); $('h2', l).focus({ preventScroll: true }); } };
     addEventListener('hashchange', arriver); arriver();
   };
-  // « Événements à venir » : les prochains événements datés du Google Sheet, du plus proche au plus lointain (trois sur l'accueil), puis les cartes sans date. Un événement passé s'en va tout seul.
+  // « Événements à venir » : les prochains événements datés du Google Sheet, du plus proche au plus lointain (six sur l'accueil). Un événement passé s'en va tout seul ; sans événement daté, la partie disparaît.
   const poserProchains = (ul, evs) => {
     const lis = $$('.datee', ul), modele = $('template', ul.parentElement).content.firstElementChild;
-    const futurs = evs.filter(x => x.date && (x.fin || x.date) >= jour).sort((a, b) => a.date.localeCompare(b.date)).slice(0, ul.closest('.vie') ? 3 : 12);
+    const futurs = evs.filter(x => x.date && (x.fin || x.date) >= jour).sort((a, b) => a.date.localeCompare(b.date)).slice(0, ul.closest('.vie') ? 6 : 12);
     const cartes = futurs.map(x => {
       const deja = lis.find(l => l.dataset.ev === x.ev && l.dataset.sig === empreinte(x) && l.dataset.date === x.date && l.dataset.fin === (x.fin || x.date)); if (deja) return deja;
       const l = modele.cloneNode(true), [, mo, jo] = nombres(x.date);
@@ -280,13 +280,11 @@ const nomSalle = (n => x => n[x] || x)({"Tout l’espace":"الفضاء بالك
       inscription($('a', l), x); return l;
     });
     lis.forEach(l => l.remove()); ul.prepend(...cartes);
-    $$('[data-serie]', ul).forEach(l => { l.hidden = futurs.some(x => x.ev.startsWith(l.dataset.serie)); });
+    ul.closest('.a-venir').hidden = !futurs.length;
   };
-  $$('.prochains').forEach(ul => { $$('.datee', ul).filter(l => l.dataset.fin < jour).forEach(l => l.remove()); $$('[data-serie]', ul).forEach(l => { l.hidden = $$('.datee', ul).some(x => x.dataset.ev.startsWith(l.dataset.serie)); }); });
+  $$('.prochains').forEach(ul => { $$('.datee', ul).filter(l => l.dataset.fin < jour).forEach(l => l.remove()); ul.closest('.a-venir').hidden = !ul.children.length; });
   let agendaLu;
   const agendaVif = adresse => agendaLu ||= lireScript(adresse, 'photos=1').then(d => {
-    // Événement reporté sans nouvelle date : le site ne montre pas l'ancienne (data-reporte, src/pages.mjs)
-    d.agenda?.filter(x => $(`[data-reporte="${x.ev}"]`)).forEach(x => { x.date = x.fin = ''; });
     if (d.agenda?.length) {
       const murs = $$('.mur.passes').filter(m => $('.fiche[data-ev]', m));
       $$('.avenir .fiche').forEach(f => { const m = murs.find(x => x.closest('main') === f.closest('main')); if (m) m.prepend(f); });
