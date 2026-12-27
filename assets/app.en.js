@@ -178,15 +178,15 @@ const nomSalle = (n => x => n[x] || x)({"Tout l’espace":"The whole venue","À 
     mur.append(...$$('.fiche', mur).sort((a, b) => rang(b).localeCompare(rang(a))));
   };
   const accorderCalendrier = (cal, evs) => {
-    const signe = (...t) => t.join('|'), lignes = $$('.cal-liste li', cal), dates = evs.filter(x => x.date).sort((a, b) => a.date.localeCompare(b.date));
+    const signe = (...t) => t.join('|'), lignes = $$('.cal-liste > li', cal), dates = evs.filter(x => x.date).sort((a, b) => a.date.localeCompare(b.date));
     if (!lignes.length || !dates.length || lignes.map(l => signe(l.dataset.ev, l.dataset.sig, l.dataset.date, l.dataset.fin)).sort().join() === dates.map(x => signe(x.ev, empreinte(x), x.date, x.fin || x.date)).sort().join()) return;
     const semaine = $$('.cal-volet:first-of-type .cal-jours i', cal), barre = $('.cal-mois', cal), mois = [...new Set(dates.map(x => x.date.slice(0, 7)))], vierge = lignes.find(l => !$('img', l)) || lignes[0];
     const ligne = x => {
       const l = (lignes.find(y => y.dataset.ev === x.ev) || vierge).cloneNode(true), neuf = l.dataset.ev !== x.ev, [, mo, jo] = nombres(x.date), [, mf, jf] = nombres(x.fin || '');
-      const cadre = $('.cal-photo', l), vues = details(x); if (neuf) { illustrer(cadre, x); cadre.setAttribute('aria-expanded', 'false'); }
+      const cadre = $('.cal-photo', l), vues = details(x); if (neuf) { $('.cal-presse', l)?.replaceChildren(); illustrer(cadre, x); cadre.setAttribute('aria-expanded', 'false'); }
       l.classList.remove('futur'); $('.cal-inscrire', l).hidden = true;
       const quand = $('time', l); quand.dateTime = x.date; quand.replaceChildren(String(jo)); if (x.fin && x.fin !== x.date) quand.append(el('small', `– ${jf}${mf !== mo ? ` ${NOMS_MOIS[mf - 1]}` : ''}`));
-      if (l.dataset.sig !== empreinte(x)) { $('.cal-desc > div', l).replaceChildren(...vues.map(t => el('p', t)), ...lienEv(x.lien)); $('h4', l).textContent = x.titre; $('p', l).replaceChildren(el('span', '', 'cal-etat'), `${typeDe(x)}${x.heure ? `, ${x.heure}` : ''}`); inscription($('a', l), x); } else { $('.cal-etat', l).textContent = ''; $('a', l).dataset.date = x.date; }
+      if (l.dataset.sig !== empreinte(x)) { $('.cal-texte', l).replaceChildren(...vues.map(t => el('p', t)), ...lienEv(x.lien)); $('h4', l).textContent = x.titre; $('p', l).replaceChildren(el('span', '', 'cal-etat'), `${typeDe(x)}${x.heure ? `, ${x.heure}` : ''}`); inscription($('a', l), x); } else { $('.cal-etat', l).textContent = ''; $('a', l).dataset.date = x.date; }
       Object.assign(l.dataset, { ev: x.ev, sig: empreinte(x), date: x.date, fin: x.fin || x.date }); return l;
     };
     const volets = mois.map(m => {
@@ -210,24 +210,23 @@ const nomSalle = (n => x => n[x] || x)({"Tout l’espace":"The whole venue","À 
     if (ul.dataset.boucle) [...ul.children].forEach(li => { const c = li.cloneNode(true); c.setAttribute('aria-hidden', 'true'); ul.append(c); });
   };
   $$('.vie-bande ul').forEach(rangerBande);
-  const accorderBande = (ul, evs) => {
-    const lis = [...ul.children].filter(l => l.getAttribute('aria-hidden') !== 'true' && !l.hasAttribute('data-fixe')), dates = evs.filter(x => x.date), cle = (id, a, b) => [id, a, b].join('|');
-    if (!dates.length || lis.map(l => cle(l.dataset.ev, l.dataset.date, l.dataset.fin)).sort().join() === dates.map(x => cle(x.ev, x.date, x.fin || x.date)).sort().join()) return;
-    const vierge = lis.find(l => $('.illu', l)) || lis[0];
-    lis.filter(l => !dates.some(x => x.ev === l.dataset.ev)).forEach(l => l.remove());
-    dates.forEach(x => {
-      let l = lis.find(y => y.dataset.ev === x.ev); if (l && l.dataset.date === x.date && l.dataset.fin === (x.fin || x.date)) return;
-      if (!l) { l = vierge.cloneNode(true); illustrer($('.vie-image', l), x); $('b', l).textContent = x.titre; ul.append(l); }
-      Object.assign(l.dataset, { ev: x.ev, date: x.date, fin: x.fin || x.date }); $('time', l).dateTime = x.date; $('time', l).textContent = dateLongue(x);
+  // La bande ne montre que de vraies photos : un événement dépublié dans le Sheet en sort, un nouveau y entre dès qu'une photo (pas une affiche) est dans son dossier Drive
+  const accorderBande = (adresse, ul, evs, dossiers) => {
+    const lis = [...ul.children].filter(l => l.getAttribute('aria-hidden') !== 'true'), connus = lis.map(l => l.dataset.ev), restent = lis.filter(l => evs.some(x => x.ev === l.dataset.ev));
+    if (restent.length && restent.length < lis.length) { ul.replaceChildren(...restent); rangerBande(ul); }
+    evs.filter(x => x.date && !connus.includes(x.ev) && dossiers[x.ev]?.p?.length).forEach(async x => {
+      const src = await imageVive(adresse, dossiers[x.ev].p[0]); if (!src) return;
+      const l = lis[0].cloneNode(true), img = new Image(); img.alt = ''; img.src = src; $('.vie-image', l).replaceChildren(img);
+      $('b', l).textContent = x.titre; Object.assign(l.dataset, { ev: x.ev, date: x.date, fin: x.fin || x.date }); $('time', l).dateTime = x.date; $('time', l).textContent = dateLongue(x);
+      ul.append(l); rangerBande(ul);
     });
-    rangerBande(ul);
   };
   // Une image du dossier Drive n'est demandée que lorsqu'elle arrive à l'écran
   const images = {};
   const imageVive = (adresse, id) => images[id] ||= lireScript(adresse, `photo=${encodeURIComponent(id)}&l=700`).then(d => `data:${d.type};base64,${d.image}`).catch(() => { images[id] = null; return ''; });
   const aVue = (els, f, marge) => { const v = new IntersectionObserver(l => l.forEach(x => { if (x.isIntersecting) { v.unobserve(x.target); f(x.target); } }), { rootMargin: marge }); els.forEach(x => v.observe(x)); return v; };
-  // Calendrier et bande : la vraie affiche, sinon la première photo, remplace le dessin. Une photo déjà en place reste.
-  const poserImages = (adresse, evs) => aVue($$('.cal-liste li, .vie-bande li').filter(l => evs[l.dataset.ev] && $('.illu', l)), async l => {
+  // Calendrier : la vraie affiche, sinon la première photo, remplace le dessin. Une photo déjà en place reste.
+  const poserImages = (adresse, evs) => aVue($$('.cal-liste li').filter(l => evs[l.dataset.ev] && $('.illu', l)), async l => {
     const { a, p } = evs[l.dataset.ev], src = await imageVive(adresse, a || p[0]), dessin = $('.illu', l); if (!src || !dessin) return;
     const img = new Image(); img.alt = ''; img.src = src; dessin.replaceWith(img);
   }, '300px');
@@ -244,7 +243,7 @@ const nomSalle = (n => x => n[x] || x)({"Tout l’espace":"The whole venue","À 
         accorderMur(m, d.agenda.filter(x => formation(x) === pourFormations));
         const plus = m.nextElementSibling; if (plus?.matches('.plus')) plus.textContent = `See all ${m.children.length} events`;
       });
-      ranger(); $$('.calendrier').forEach(c => accorderCalendrier(c, d.agenda)); $$('.vie-bande ul').forEach(u => accorderBande(u, d.agenda));
+      ranger(); $$('.calendrier').forEach(c => accorderCalendrier(c, d.agenda)); $$('.vie-bande ul').forEach(u => accorderBande(adresse, u, d.agenda, d.evenements || {}));
     }
     if (d.evenements) poserImages(adresse, d.evenements);
     return d;
