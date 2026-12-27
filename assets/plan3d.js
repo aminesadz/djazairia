@@ -101,11 +101,11 @@ window.plan3D = zone => {
   const plante = (x, z) => { bati.pose('rond', '#7A4438', x, .2, z, .34, .4, .34); for (const [i, j, h] of [[0, 0, .85], [.16, .1, .65], [-.14, .12, .7], [.02, -.17, .6]]) bati.pose('boule', '#3E7D4F', x + i, h, z + j, .34, .5, .34); };
   for (const p of pieces) if (p.nom) plante(p.x + p.l - .45, p.z + p.p - .45);
   // Le quartier de l'accueil : étages, boulevard, parking sous sa terrasse, bouche de métro, trajets à pied. Tout est indicatif sauf les noms et les directions.
-  const TRAJETS = [];
+  // « abords » : parking, métro et trajets, masqués pendant le hackathon qui ne montre que l'espace (Amine, 27 déc. 2026)
+  const TRAJETS = [], abords = lot(); let acces = null;
   if (QUARTIER) {
-    const pose = bati.pose, sol = (c, x1, x2, z1, z2, y = 0, h = .1) => pose('boite', c, (x1 + x2) / 2, SOL + y - h / 2, (z1 + z2) / 2, x2 - x1, h, z2 - z1);
+    let pose = bati.pose; const sol = (c, x1, x2, z1, z2, y = 0, h = .1) => pose('boite', c, (x1 + x2) / 2, SOL + y - h / 2, (z1 + z2) / 2, x2 - x1, h, z2 - z1);
     sol('#DDD6C8', -11, 28.2, -9.2, 27.4, 0, .5); sol('#6B7772', -11, 28.2, -6.6, -3.2, .02, .02); sol('#6B7772', -5.6, -3.4, -3.2, 27.4, .02, .02); // boulevard et rue
-    sol('#E9E1D0', 15.4, 25.6, -17.6, -9, .02, .9); // quai du parking, côté mer
     for (let x = -10.4; x < 28; x += 1.5) sol(C.papier, x, x + .8, -4.96, -4.84, .03, .01); for (let z = -1.6; z < 27; z += 1.5) sol(C.papier, -4.56, -4.44, z, z + .8, .03, .01);
     for (const [x1, x2, z1, z2] of [[-5.5, -3.5, -2.9, -1.3], [-5.5, -3.5, 18.1, 19.7], [17.6, 19, -6.5, -3.3]]) for (let k = 0; k < 6; k++) x2 - x1 > 1.6 ? sol(C.blanc, x1 + .1 + k * .34, x1 + .28 + k * .34, z1, z2, .035, .01) : sol(C.blanc, x1, x2, z1 + .15 + k * .54, z1 + .43 + k * .54, .035, .01);
     // Les étages du dessous, simplifiés
@@ -121,6 +121,8 @@ window.plan3D = zone => {
     const palmier = (x, z) => { pose('rond', '#9A7448', x, SOL + .75, z, .13, 1.5, .13); for (let i = 0; i < 6; i++) pose('boule', '#3E7D4F', x + Math.cos(i * 1.05) * .34, SOL + 1.52, z + Math.sin(i * 1.05) * .34, .62, .2, .3, -i * 1.05); };
     for (let x = -9; x < 28; x += 3) if (x !== 18) palmier(x, -7.6); for (let z = 1; z < 26; z += 4) palmier(-2.7, z);
     const auto = (x, z, c, tour = 0) => { const s = Math.sin(tour), k = Math.cos(tour); pose('boite', c, x, SOL + .27, z, 1.25, .28, .62, tour); pose('boite', '#CFE3EA', x, SOL + .5, z, .7, .2, .54, tour); pose('boite', c, x, SOL + .61, z, .66, .05, .54, tour); for (const i of [-.4, .4]) for (const j of [-.28, .28]) pose('boule', C.nuit, x + i * k + j * s, SOL + .15, z - i * s + j * k, .25, .25, .25); };
+    pose = abords.pose;
+    sol('#E9E1D0', 15.4, 25.6, -17.6, -9, .02, .9); // quai du parking, côté mer
     { // Parking : des places, et la terrasse du café au-dessus d'une partie
       const { x, z, l, p } = LIEUX.parking; sol('#59645F', x, x + l, z, z + p - 2, .04, .04); for (let i = 0; i <= 5; i++) for (const d of [z + .1, z + 3.3]) sol(C.blanc, x + .25 + i * 1.5, x + .31 + i * 1.5, d, d + 1.8, .05, .01);
       [C.orange, '#F8F9F5', '#2F5D77', '#C4566B', C.menthe].forEach((c, i) => auto(x + 1.03 + i * 1.5, z + 4.2, c, Math.PI / 2)); ['#E8C547', '#8ED0E4', null, '#4B5A63', '#F8F9F5'].forEach((c, i) => c && auto(x + 1.03 + i * 1.5, z + 1, c, Math.PI / 2));
@@ -137,6 +139,7 @@ window.plan3D = zone => {
     const M = LIEUX.metro, K = LIEUX.parking, porteX = 14.9;
     TRAJETS.push([[M.x + 1.7, M.z + 4.7], [-1.4, M.z + 4.7], [-1.4, -1.7], [porteX, -1.7], [porteX, -.5]], [[K.x + 5.2, K.z + 2.8], [18.3, K.z + 2.8], [18.3, -6.9], [18.3, -2], [porteX, -2], [porteX, -.5]]);
     TRAJETS.forEach(t => { for (let i = 1; i < t.length; i++) { const [a, b] = t[i - 1], [c, d] = t[i], n = Math.hypot(c - a, d - b); for (let k = .2; k < n; k += .62) pose('rond', C.orange, a + (c - a) * k / n, SOL + .07, b + (d - b) * k / n, .26, .05, .26); } });
+    scene.add(acces = abords.groupe());
     // Quelques voitures sur le boulevard
     [[-5.75, 1.5, 4, '#F8F9F5'], [-5.75, 1.5, 24, C.orange], [-4.05, -1.3, 12, '#2F5D77'], [-4.05, -1.3, 31, '#E8C547']].forEach(([z, v, x0, c]) => {
       const l = lot(); l.pose('boite', c, 0, .27, 0, 1.25, .28, .62); l.pose('boite', '#CFE3EA', 0, .5, 0, .7, .2, .54); l.pose('boite', c, 0, .61, 0, .66, .05, .54); for (const i of [-.4, .4]) for (const j of [-.28, .28]) l.pose('boule', C.nuit, i, .15, j, .25, .25, .25);
@@ -147,7 +150,7 @@ window.plan3D = zone => {
   // Lettres des panneaux, dessinées en pixels
   if (QUARTIER) for (const [lettre, x, z, y, fond] of [['P', LIEUX.parking.x - .3, LIEUX.parking.z + LIEUX.parking.p - 2.1, 2.75, '#2463A8'], ['M', LIEUX.metro.x + .35, LIEUX.metro.z + 4.8, 2.55, '#1E5FA8']]) {
     const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.fillStyle = fond; g.fillRect(0, 0, 64, 64); g.fillStyle = '#fff'; g.font = '700 50px sans-serif'; g.textAlign = 'center'; g.fillText(lettre, 32, 50);
-    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; const m = new T.Mesh(FORMES.boite, new T.MeshLambertMaterial({ map: t })); m.scale.set(1.5, 1.5, 1.5); m.position.set(x, SOL + y + .4, z); scene.add(m);
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; const m = new T.Mesh(FORMES.boite, new T.MeshLambertMaterial({ map: t })); m.scale.set(1.5, 1.5, 1.5); m.position.set(x, SOL + y + .4, z); acces.add(m);
   }
 
   // Tableaux en pixel art, dessinés ici sur 24 x 24. Pour accrocher une vraie œuvre (avec l'accord écrit de l'artiste) :
@@ -406,7 +409,7 @@ window.plan3D = zone => {
       m.equipe.push({ x: x - 1.6, z: zr + 1.3, dx: .6, dz: -1, role: 'debout' }, { x: x - 2.1, z: zr + 1.45, dx: .8, dz: -1, role: 'debout' });
     },
   };
-  // Hackathon (Amine, 27 déc. 2026) : conférences dans Sefar, équipes de trois ou quatre autour des tables dans toutes les autres salles, sans dépasser les places annoncées
+  // Hackathon (Amine, 27 déc. 2026) : conférences dans Sefar, équipes de trois ou quatre autour des tables dans les autres salles : cinq dans Emir Abdelkader et Casbah, quatre dans DjazairIA, deux dans Zighoud (8 places). Jamais plus que les places annoncées
   AMBIANCES.hackathon = m => {
     const pose = m.l.pose, ECRANS = [C.menthe, C.orange, '#8ED0E4', '#F8F9F5']; let equipe = 0;
     const poste = (x, z, vers, c) => { pose('boite', '#6B7772', x, .775, z + vers * .16, .3, .02, .2); pose('boite', '#6B7772', x, .88, z + vers * .05, .3, .2, .02); pose('boite', c, x, .885, z + vers * .065, .26, .15, .01); };
@@ -417,9 +420,9 @@ window.plan3D = zone => {
         pose('boite', C.orange, cx + 1.75, .62, p.z + 1, .5, .85, .36); m.pris.push([cx, p.z + .8, 2.2]);
         for (let i = 0; i < p.places; i++) m.chaise(cx + (i % 9 - 4) * .58 + (i % 9 < 4.5 ? -.15 : .15), p.z + 2.25 + Math.floor(i / 9) * .76, 0);
       }
-      const plan = { emir: [3, 2], casbah: [2, 3], djazairia: [2, 2], zighoud: [1, 2] }[p.id]; if (plan) {
-        const [nx, nz] = plan, px = Math.min(2.15, (p.l - .5) / nx), pz = Math.min(2.6, (p.p - .5) / nz); let reste = p.places;
-        for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+      const rangs = { emir: [3, 2], casbah: [2, 1, 2], djazairia: [2, 2], zighoud: [1, 1] }[p.id]; if (rangs) { // tables par rangée
+        const nz = rangs.length, px = Math.min(2.15, (p.l - .5) / Math.max(...rangs)), pz = Math.min(2.6, (p.p - .5) / nz); let reste = p.places;
+        for (let j = 0; j < nz; j++) for (let i = 0, nx = rangs[j]; i < nx; i++) {
           const x = cx + (i - (nx - 1) / 2) * px, z = cz + (j - (nz - 1) / 2) * pz, debout = equipe % 3 === 1, trois = equipe % 3 === 2; equipe++; m.table(x, z, 1.2, .72);
           const places = [[-.32, .62, 0], [.32, .62, 0], [-.32, -.62, Math.PI], ...(debout || trois ? [] : [[.32, -.62, Math.PI]])];
           for (const [a, b, t] of places) if (reste-- > 0) { m.chaise(x + a, z + b, t); poste(x + a, z + Math.sign(b) * .08, Math.sign(b), ECRANS[(equipe + (a > 0)) % 4]); }
@@ -439,7 +442,8 @@ window.plan3D = zone => {
     for (const [id, u, v] of orateurs) { const p = pieces.find(q => q.id === id), z = id === 'sefar' ? p.z + .95 : p.z + p.p * v; ajouter({ x: p.x + p.l * u, z, role: 'presente', piece: p, ...(id === (nom === 'reunion' || nom === 'hackathon' ? 'sefar' : 'emir') && { allure: orateur }) }); obstacles.push([p.x + p.l * u, z, .6]); }
     const salle = SCENES[nom]; SCENES_PRISES.clear(); if (salle) SCENES_PRISES.add(salle); defileEnCours = nom === 'defile'; tourAsc = 0; etape = 3; ASC.y = ASC.bas;
     for (const o of m.equipe) { const g = { piece: dedans(o.x, o.z), role: 'filme', ...o }; ajouter(g); obstacles.push([o.x, o.z, .45]); if (o.role === 'filme') { const vrai = gens[gens.length - 1]; Object.defineProperty(vrai, 'x', { get: () => o.x }); } }
-    TRAJETS.forEach((t, route) => { for (let i = 0; i < 4; i++) { ajouter({ x: 0, z: 0, role: 'passant', route, depart: longueurs[route] * i / 2, v: .7 + i * .06 }); passer(gens[gens.length - 1]); } });
+    if (acces) acces.visible = nom !== 'hackathon';
+    if (nom !== 'hackathon') TRAJETS.forEach((t, route) => { for (let i = 0; i < 4; i++) { ajouter({ x: 0, z: 0, role: 'passant', route, depart: longueurs[route] * i / 2, v: .7 + i * .06 }); passer(gens[gens.length - 1]); } });
     if (nom === 'defile') for (let i = 0; i < MANNEQUINS; i++) { ajouter({ x: 0, z: 0, role: 'defile', rang: i, allure: ORATEUR + 1 + i % TENUES }); defiler(gens[gens.length - 1]); }
     for (const [x, z, dx, dz] of m.sieges) { const q = dedans(x, z); if (nom === 'hackathon' && q?.disposition !== 'bureau' || hasard() < (q?.disposition === 'bureau' ? .5 : q?.id === salle ? .97 : .68)) ajouter({ x: x + dx * .04, z: z + dz * .04, dx, dz, role: 'assis' }); obstacles.push([x, z, .34]); }
     for (const p of pieces) {
@@ -458,13 +462,13 @@ window.plan3D = zone => {
   };
 
   // Caméra : elle vise tout l'espace ou une pièce
-  let tour = QUARTIER && !calme;
+  let tour = QUARTIER && !calme, serre = false; // serre : tout l'espace, sans le quartier
   const vue = { x: 0, z: 0, d: 40, a: 0, h: 0 }; let but = { ...vue }, choix = '', scenique = '', zoom = 1, base, attente = 0, L = 1, H = 1;
   const angle = () => L > H * 1.1 ? -1.12 : -.3; // écran large : l'espace s'étire dans la largeur
   const cadrer = () => {
-    const p = scenique === 'defile' ? CADRE : pieces.find(q => q.id === choix) || LIEUX[choix], large = L > H * 1.1, demi = p ? Math.max(p.l, p.p) * (LIEUX[choix] ? 1.15 : .78) : QUARTIER ? (large ? 23.2 : 20) : Math.hypot(X, Z) / 2 * (large ? 1.04 : .9);
+    const p = scenique === 'defile' ? CADRE : pieces.find(q => q.id === choix) || LIEUX[choix], large = L > H * 1.1, demi = p ? Math.max(p.l, p.p) * (LIEUX[choix] ? 1.15 : .78) : QUARTIER ? (serre ? (large ? 18.4 : 14.6) : large ? 23.2 : 20) : Math.hypot(X, Z) / 2 * (large ? 1.04 : .9);
     const tan = Math.tan(camera.fov * Math.PI / 360), d = Math.max(demi / (tan * camera.aspect), demi * .82 / tan);
-    but.x = p ? p.x + p.l / 2 : X / 2; but.z = p ? p.z + p.p / 2 : Z / 2 + (L > H * 1.1 ? -.5 : .8); if (!p && QUARTIER) { but.x = large ? 2.8 : 6.8; but.z = large ? 7 : 5.6; } but.d = d / zoom; base = { x: but.x, z: but.z, d };
+    but.x = p ? p.x + p.l / 2 : X / 2; but.z = p ? p.z + p.p / 2 : Z / 2 + (L > H * 1.1 ? -.5 : .8); if (!p && QUARTIER) { but.x = serre ? large ? 9.4 : 8.2 : large ? 2.8 : 6.8; but.z = serre ? large ? 13.6 : 13.4 : large ? 7 : 5.6; } but.d = d / zoom; base = { x: but.x, z: but.z, d };
   };
   const etiquettes = [...scene3d.querySelectorAll('.plan-nom')], v3 = new T.Vector3();
   const peindre = () => {
@@ -472,7 +476,7 @@ window.plan3D = zone => {
     for (const k in vue) { const e = but[k] - vue[k]; if (Math.abs(e) > .002 && !calme) { vue[k] += e * (tour ? .06 : .14); bouge = true; } else vue[k] = but[k]; }
     camera.position.set(vue.x + vue.d * Math.sin(vue.a) * Math.cos(vue.h), vue.d * Math.sin(vue.h), vue.z + vue.d * Math.cos(vue.a) * Math.cos(vue.h));
     camera.lookAt(vue.x, 0, vue.z); poserGens(); rendu.render(scene, camera);
-    for (const n of etiquettes) { const p = pieces.find(q => q.id === n.dataset.piece) || LIEUX[n.dataset.piece]; if (n.classList.contains('asc')) v3.set(ASC.x, 4.6, ASC.z + .8); else v3.set(p ? p.x + p.l / 2 : X / 2, p ? p.y ?? 1.75 : MER.y, p ? p.z + p.p / 2 : MER.z - 5.2); v3.project(camera); let gx = (v3.x + 1) / 2 * L; if (n.classList.contains('venue') && gx > -60 && gx < L + 60) gx = Math.max(n.offsetWidth / 2 + 6, Math.min(gx, L - n.offsetWidth / 2 - 6)); if (gx < L && n.classList.contains('asc')) gx = Math.min(gx, L - n.offsetWidth / 2 - 8); n.style.transform = `translate(${gx.toFixed(1)}px,${((1 - v3.y) / 2 * H).toFixed(1)}px) translate(-50%,-50%)`; }
+    for (const n of etiquettes) { if (n.classList.contains('venue')) n.style.visibility = serre ? 'hidden' : ''; const p = pieces.find(q => q.id === n.dataset.piece) || LIEUX[n.dataset.piece]; if (n.classList.contains('asc')) v3.set(ASC.x, 4.6, ASC.z + .8); else v3.set(p ? p.x + p.l / 2 : X / 2, p ? p.y ?? 1.75 : MER.y, p ? p.z + p.p / 2 : MER.z - 5.2); v3.project(camera); let gx = (v3.x + 1) / 2 * L; if (n.classList.contains('venue') && gx > -60 && gx < L + 60) gx = Math.max(n.offsetWidth / 2 + 6, Math.min(gx, L - n.offsetWidth / 2 - 6)); if (gx < L && n.classList.contains('asc')) gx = Math.min(gx, L - n.offsetWidth / 2 - 8); n.style.transform = `translate(${gx.toFixed(1)}px,${((1 - v3.y) / 2 * H).toFixed(1)}px) translate(-50%,-50%)`; }
     if (bouge) dessiner();
   };
   const dessiner = () => { attente ||= requestAnimationFrame(peindre); };
@@ -485,26 +489,31 @@ window.plan3D = zone => {
   };
   // Les ambiances se suivent toutes seules, dans l'ordre des boutons, tant que le plan est à l'écran. Dès que le visiteur choisit, tourne ou zoome, il garde la main.
   const boutons = [...zone.querySelectorAll('[data-ambiance]')]; let passe = 0;
-  const jouer = a => { const avant = scenique; ambiance(a); if (SCENES[a] || avant) choisir(a === 'tournage' ? SCENES[a] : '', SCENES[a] ? a : ''); };
-  // La caméra s'approche d'une salle par ambiance, puis avance encore doucement. La réception commence par la vue d'ensemble. Le défilé et le tournage ont déjà leur cadrage.
-  const GROS_PLANS = { reception: 'emir', exposition: 'casbah', reunion: 'sefar', hackathon: 'emir' };
-  const approcher = (nom, part) => {
-    const p = pieces.find(q => q.id === GROS_PLANS[nom]); if (!p || nom === 'reception' && passe < 3) return;
-    const tan = Math.tan(camera.fov * Math.PI / 360), demi = Math.max(p.l, p.p) * (1.12 - .3 * part);
-    but.x = p.x + p.l / 2; but.z = p.z + p.p / 2; but.d = Math.max(demi / (tan * camera.aspect), demi * .82 / tan); zoom = base.d / but.d; scene3d.dataset.zoom = zoom.toFixed(2);
+  const jouer = a => { const avant = scenique; ambiance(a); if (SCENES[a] || avant || serre || a === 'hackathon') choisir(a === 'tournage' ? SCENES[a] : '', SCENES[a] ? a : ''); };
+  // Parcours d'Amine (27 déc. 2026, 1 h 40 UTC) : plan large avec le parking et le métro, tout l'espace, les salles une par une, puis le hackathon vu dans tout l'espace. Chaque plan : durée en secondes, sujet. Le défilé et le tournage ont déjà leur cadrage.
+  const PRISES = { reception: [[3.5, 'quartier'], [4, 'espace'], [5, 'emir']], exposition: [[4.5, 'djazairia'], [5, 'casbah']], reunion: [[4.5, 'zighoud'], [5, 'sefar']], hackathon: [[10, 'espace']], defile: [[12]], tournage: [[8]] };
+  const approcher = nom => {
+    let t = passe, k = 0; const l = PRISES[nom]; while (k < l.length - 1 && t >= l[k][0]) t -= l[k++][0];
+    const [duree, sujet] = l[k], part = t / duree; if (!sujet) return; scene3d.dataset.prise = sujet;
+    if (sujet === 'quartier' || sujet === 'espace') { serre = sujet === 'espace'; zoom = serre ? 1 + .08 * part : 1; cadrer(); }
+    else {
+      const p = pieces.find(q => q.id === sujet), tan = Math.tan(camera.fov * Math.PI / 360), demi = Math.max(p.l, p.p) * (1.12 - .3 * part);
+      but.x = p.x + p.l / 2; but.z = p.z + p.p / 2; but.d = Math.max(demi / (tan * camera.aspect), demi * .82 / tan); zoom = base.d / but.d;
+    }
+    scene3d.dataset.zoom = zoom.toFixed(2);
   };
   const tourner = dt => {
-    if (!tour) return; let i = boutons.findIndex(b => b.getAttribute('aria-pressed') === 'true'); const duree = boutons[i].dataset.ambiance === 'defile' ? 12 : 8;
-    if ((passe += dt) >= duree) { passe = 0; i = (i + 1) % boutons.length; jouer(boutons[i].dataset.ambiance); if (!i) choisir(''); }
-    approcher(boutons[i].dataset.ambiance, passe / duree);
-    zone.style.setProperty('--avance', (passe / duree).toFixed(3));
+    if (!tour) return; let i = boutons.findIndex(b => b.getAttribute('aria-pressed') === 'true'); const nom = () => boutons[i].dataset.ambiance, duree = () => PRISES[nom()].reduce((s, [d]) => s + d, 0);
+    if ((passe += dt) >= duree()) { passe = 0; i = (i + 1) % boutons.length; jouer(nom()); if (!i) choisir(''); }
+    approcher(nom());
+    zone.style.setProperty('--avance', (passe / duree()).toFixed(3));
   };
   const finTour = () => { if (tour) { tour = false; delete zone.dataset.tour; } };
   if (tour) zone.dataset.tour = '';
   const relancer = () => { if (!minuteur) { avant = performance.now(); vivre(); } };
   new IntersectionObserver(l => { visible = l[l.length - 1].isIntersecting; relancer(); }).observe(scene3d); document.addEventListener('visibilitychange', relancer);
   const choisir = (id, scene = '') => {
-    if (scene || scenique) { but.a = scene ? -.5 : angle(); but.h = scene === 'defile' ? 1.06 : .82; } scenique = scene; choix = id; zoom = 1; scene3d.dataset.zoom = 1; cadrer();
+    if (scene || scenique) { but.a = scene ? -.5 : angle(); but.h = scene === 'defile' ? 1.06 : .82; } scenique = scene; choix = id; serre = !id && !scene && zone.querySelector('[data-ambiance=hackathon]')?.getAttribute('aria-pressed') === 'true'; zoom = 1; scene3d.dataset.zoom = 1; cadrer();
     zone.querySelectorAll('[data-piece]').forEach(x => { if (x.matches('button')) x.setAttribute('aria-pressed', x.dataset.piece === id); });
     zone.querySelectorAll('[data-fiche]').forEach(x => x.hidden = x.dataset.fiche !== id); dessiner();
     const nom = id && zone.querySelector(`[data-fiche="${id}"] [data-salle]`)?.dataset.salle; if (nom && !scene) document.dispatchEvent(new CustomEvent('salle-vue', { detail: nom }));
