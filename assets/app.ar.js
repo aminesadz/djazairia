@@ -493,7 +493,7 @@ const nomSalle = (n => x => n[x] || x)({"Tout l’espace":"الفضاء بالك
       // Le plan suit : boutons, étiquettes et sols des salles choisies
       const pris = noms(), entier = pris.includes('Tout l’espace');
       $$('[data-salle]').forEach(b => { const o = pris.includes(b.dataset.salle); b.setAttribute('aria-pressed', o); b.textContent = o ? 'تم الاختيار، إزالة' : b.dataset.texte; });
-      $$('.plan-nom[data-piece]').forEach(b => b.classList.toggle('choisie', entier || pris.map(nomSalle).includes(b.textContent)));
+      $$('.plan-nom[data-piece]:not(.venue)').forEach(b => b.classList.toggle('choisie', entier || pris.map(nomSalle).includes(b.textContent)));
       const p = $('#plan .plan'); p.dataset.choisies = JSON.stringify(entier ? ['*'] : pris); p.dispatchEvent(new Event('choix'));
       const lieux = pris.filter(x => x !== 'À conseiller'); paniers.forEach(x => { x.hidden = !lieux.length; $('p', x).textContent = lieux.length ? `اختياركم: ${lieux.map(nomSalle).join(', ')}` : ''; });
     };

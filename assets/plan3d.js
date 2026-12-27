@@ -50,7 +50,9 @@ window.plan3D = zone => {
 
   // Salles choisies dans le formulaire de location : leur sol passe à l'orange
   const teinter = () => { let l = []; try { l = JSON.parse(zone.dataset.choisies || '[]') } catch {} for (const m of sols) { const p = m.userData.piece, nom = p.nom || pieces.find(q => q.id === p.aile)?.nom, o = l[0] === '*' || (nom && l.includes(nom)); m.material.color.set(o ? C.orange : '#ffffff'); m.material.emissive.set(o ? '#7a3f00' : '#000000'); } };
-  teinter(); zone.addEventListener('choix', () => { teinter(); dessiner(); });
+  // Une salle ajoutée ou retirée, même hors du plan, arrête le défilement ; le formulaire renvoie aussi « choix » sans changement
+  let choisies = zone.dataset.choisies || '[]';
+  teinter(); zone.addEventListener('choix', () => { const l = zone.dataset.choisies || '[]'; if (l !== choisies) { choisies = l; finTour(); } teinter(); dessiner(); });
 
   // Murs coupés à mi-hauteur : on réunit les bords des pièces, puis on retire les ouvertures
   const bati = lot(), vitres = [];
@@ -481,7 +483,7 @@ window.plan3D = zone => {
     const t = performance.now(), dt = t - avant; avant = t; retard = retard * .9 + (dt > rythme * 1.9 ? .1 : 0); if (retard > .6 && rythme < 130) { rythme *= 1.4; retard = 0; }
     avancer(Math.min(dt, 200) / 1000); tourner(Math.min(dt, 200) / 1000); dessiner(); minuteur = setTimeout(vivre, rythme);
   };
-  // Accueil : les ambiances se suivent toutes seules, dans l'ordre des boutons, tant que le plan est à l'écran. Dès que le visiteur choisit, tourne ou zoome, il garde la main.
+  // Les ambiances se suivent toutes seules, dans l'ordre des boutons, tant que le plan est à l'écran. Dès que le visiteur choisit, tourne ou zoome, il garde la main.
   const boutons = [...zone.querySelectorAll('[data-ambiance]')]; let passe = 0;
   const jouer = a => { const avant = scenique; ambiance(a); if (SCENES[a] || avant) choisir(a === 'tournage' ? SCENES[a] : '', SCENES[a] ? a : ''); };
   // La caméra s'approche d'une salle par ambiance, puis avance encore doucement. La réception commence par la vue d'ensemble. Le défilé et le tournage ont déjà leur cadrage.

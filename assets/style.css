@@ -411,7 +411,7 @@ html{scroll-padding-top:64px}
 article .kiln-partenaires,.article .kiln-partenaires{border:0;background:#14110f;color:#fbf4ea;border-radius:20px;padding:24px;margin-block:28px}@media(max-width:760px){.kiln-partenaires ul{display:grid;grid-template-columns:1fr 1fr}.kiln-partenaires li{width:auto}.kiln-partenaires .rangs,.kiln-partenaires .rangs>div{width:100%}}
 @media(max-width:760px){.plan[data-quartier] .asc{display:none}}
 
-/* 3D de l'accueil : avancement de l'ambiance en cours */
+/* Plan 3D : avancement de l'ambiance en cours */
 .plan[data-tour] .plan-choix button[aria-pressed=true]{position:relative}.plan[data-tour] .plan-choix button[aria-pressed=true]::after{content:'';position:absolute;inset:auto 0 0;height:5px;background:var(--nuit);transform:scaleX(var(--avance,0));transform-origin:left}
 
 /* KILN : quatre photos de l'édition 2025 */
