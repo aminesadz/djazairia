@@ -97,6 +97,9 @@
 
   // Les événements dont la date n'est pas passée montent dans « À venir »
   const d = new Date(), jour = [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+  // Rangées de logos qui défilent sur téléphone : atteignables au clavier seulement quand elles débordent et n'ont pas de lien
+  const rangees = () => $$('.preuve ul').forEach(u => { u.tabIndex = u.scrollWidth > u.clientWidth + 1 && !$('a', u) ? 0 : -1; });
+  rangees(); addEventListener('resize', rangees);
   const ranger = () => $$('.avenir').forEach(avenir => {
     const zone = avenir.closest('main'), page = avenir.closest('[data-page]') || zone;
     $$('.passes .fiche', page).filter(f => f.dataset.fin >= jour && f.dataset.fin).reverse().forEach(f => avenir.append(f));
