@@ -442,6 +442,7 @@ article .kiln-partenaires,.article .kiln-partenaires{border:0;background:#14110f
 .vie .entre>.actions{margin:0}
 .portes .agir{display:flex;align-items:center;justify-content:center;min-height:56px;padding:8px 12px;box-sizing:border-box;background:var(--orange);color:var(--nuit);font-weight:700;text-align:center}.portes a:hover .agir{background:var(--blanc)}.espace .entre .grand{margin-top:14px}
 .portes .defile-pause{bottom:56px}
+@media(max-width:1000px){.portes.portes4 .nom{font-size:clamp(13px,1.6vw,16px)}}@media(max-width:760px){.portes.portes4 .nom{font-size:clamp(17px,5.2vw,21px)}}
 
 .langues{margin-right:4px}header .langues button{display:flex;align-items:center;justify-content:center;gap:7px;min-width:44px;min-height:44px;margin:0;padding:0 6px;font:700 16px var(--texte);color:var(--nuit);pointer-events:auto}header .langues button::after{display:block}
 header .langues ul{position:absolute;right:auto;left:0;top:100%;min-width:150px;padding:8px 0;background:var(--papier);border:2px solid var(--foret);visibility:hidden;opacity:0}header .langues.ouvert ul{visibility:visible;opacity:1}@media(hover:hover){header .langues:hover ul{visibility:visible;opacity:1}}header .langues li a{display:flex;align-items:center;font:500 17px var(--texte);letter-spacing:0;padding:0 18px;min-height:46px;text-decoration:none}header .langues [aria-current]{font-weight:700;background:var(--trame);box-shadow:inset -5px 0 var(--orange);text-decoration:none}
