@@ -267,6 +267,22 @@ const nomSalle = (n => x => n[x] || x)({"Tout l’espace":"الفضاء بالك
     const arriver = () => { let s = location.hash.slice(1); try { s = decodeURIComponent(s); } catch {} const l = [...liste.children].find(x => x.id === s); if (l) { l.scrollIntoView(); $('h2', l).focus({ preventScroll: true }); } };
     addEventListener('hashchange', arriver); arriver();
   };
+  // « Événements à venir » : les prochains événements datés du Google Sheet, du plus proche au plus lointain (trois sur l'accueil), puis les cartes sans date. Un événement passé s'en va tout seul.
+  const poserProchains = (ul, evs) => {
+    const lis = $$('.datee', ul), modele = $('template', ul.parentElement).content.firstElementChild;
+    const futurs = evs.filter(x => x.date && (x.fin || x.date) >= jour).sort((a, b) => a.date.localeCompare(b.date)).slice(0, ul.closest('.vie') ? 3 : 12);
+    const cartes = futurs.map(x => {
+      const deja = lis.find(l => l.dataset.ev === x.ev && l.dataset.sig === empreinte(x) && l.dataset.date === x.date && l.dataset.fin === (x.fin || x.date)); if (deja) return deja;
+      const l = modele.cloneNode(true), [, mo, jo] = nombres(x.date);
+      Object.assign(l.dataset, { ev: x.ev, sig: empreinte(x), date: x.date, fin: x.fin || x.date });
+      $('.jour b', l).textContent = jo; $('.jour span', l).textContent = NOMS_MOIS[mo - 1];
+      $('.quand', l).textContent = dateLongue(x); $('.quoi', l).textContent = x.titre; $('.ou', l).textContent = [x.heure, x.lieu].filter(Boolean).join(', ');
+      inscription($('a', l), x); return l;
+    });
+    lis.forEach(l => l.remove()); ul.prepend(...cartes);
+    $$('[data-serie]', ul).forEach(l => { l.hidden = futurs.some(x => x.ev.startsWith(l.dataset.serie)); });
+  };
+  $$('.prochains').forEach(ul => { $$('.datee', ul).filter(l => l.dataset.fin < jour).forEach(l => l.remove()); $$('[data-serie]', ul).forEach(l => { l.hidden = $$('.datee', ul).some(x => x.dataset.ev.startsWith(l.dataset.serie)); }); });
   let agendaLu;
   const agendaVif = adresse => agendaLu ||= lireScript(adresse, 'photos=1').then(d => {
     // Événement reporté sans nouvelle date : le site ne montre pas l'ancienne (data-reporte, src/pages.mjs)
@@ -279,7 +295,7 @@ const nomSalle = (n => x => n[x] || x)({"Tout l’espace":"الفضاء بالك
         accorderMur(m, d.agenda.filter(x => formation(x) === pourFormations));
         const plus = m.nextElementSibling; if (plus?.matches('.plus')) plus.textContent = `عرض المواعيد الـ${m.children.length}`;
       });
-      ranger(); $$('.calendrier').forEach(c => accorderCalendrier(c, d.agenda)); $$('.vie-bande ul').forEach(u => accorderBande(adresse, u, d.agenda, d.evenements || {}));
+      ranger(); $$('.calendrier').forEach(c => accorderCalendrier(c, d.agenda)); $$('.vie-bande ul').forEach(u => accorderBande(adresse, u, d.agenda, d.evenements || {})); $$('.prochains').forEach(u => poserProchains(u, d.agenda));
     }
     if (d.evenements) poserImages(adresse, d.evenements);
     relierFormateurs(d.formateurs || [], d.agenda || []);
