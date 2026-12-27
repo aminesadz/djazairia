@@ -3,6 +3,34 @@ const nomSalle = (n => x => n[x] || x)({"Tout l’espace":"The whole venue","À 
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const garde = { lire: c => { try { return sessionStorage.getItem(c) } catch { return null } }, ecrire: (c, v) => { try { v === null ? sessionStorage.removeItem(c) : sessionStorage.setItem(c, v) } catch {} } };
 
+  // Mesure des visites : rien n'est demandé à Google avant l'accord. Le choix reste six mois, puis la question revient.
+  const cookies = $('.cookies');
+  if (cookies) {
+    const GA = cookies.dataset.ga, SIX_MOIS = 15552e6;
+    const lire = () => { try { const [c, t] = (localStorage.getItem('mesure') || '').split('|'); return Date.now() - t < SIX_MOIS ? c : '' } catch { return '' } };
+    const lancer = () => {
+      if (window.gtag) return;
+      window.dataLayer = []; window.gtag = function () { dataLayer.push(arguments) };
+      gtag('consent', 'default', { analytics_storage: 'granted', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+      gtag('js', new Date()); gtag('config', GA, { allow_google_signals: false });
+      const s = document.createElement('script'); s.async = true; s.src = `https://www.googletagmanager.com/gtag/js?id=${GA}`; document.head.append(s);
+    };
+    const choix = lire(); if (choix === 'oui') lancer(); else if (choix !== 'non') { // Après un premier défilement : la question ne cache pas les offres de l'ouverture
+      const poser = () => { if (scrollY < 300) return; removeEventListener('scroll', poser); if (!lire()) cookies.hidden = false; };
+      addEventListener('scroll', poser, { passive: true }); poser();
+    }
+    document.addEventListener('click', ev => {
+      const c = ev.target.closest('[data-mesure]')?.dataset.mesure; if (!c) return;
+      if (c === 'choix') { cookies.hidden = false; $('button', cookies).focus(); return; }
+      try { localStorage.setItem('mesure', `${c}|${Date.now()}`) } catch {}
+      cookies.hidden = true;
+      if (c === 'oui') return lancer();
+      if (!window.gtag) return;
+      window[`ga-disable-${GA}`] = true;
+      document.cookie.split(';').map(x => x.split('=')[0].trim()).filter(n => n.startsWith('_ga')).forEach(n => ['', `;domain=.${location.hostname}`].forEach(d => { document.cookie = `${n}=;path=/;max-age=0${d}`; }));
+    });
+  }
+
   // Envoi au script Google (adresse dans data/envoi.json). Rend vrai seulement si la demande est bien enregistrée.
   // Même numéro à chaque nouvel essai : une demande n'est jamais enregistrée deux fois.
   const VIDE = { espaces: [], type: '', date: '', debut: '', fin: '', personnes: '', nom: '', telephone: '', email: '', message: '', site: '' };
