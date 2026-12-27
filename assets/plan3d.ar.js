@@ -1,20 +1,22 @@
 // Plan 3D de l'espace (page « Louer l'espace »). Chargé seulement quand on approche du plan.
 // La disposition vient de data/plan.json ; aucune cote n'est écrite ici.
-{
-  const base3d = new URL('sols/', document.currentScript?.src || location.href).href;
-  const zone = document.querySelector('.plan'), scene3d = zone.querySelector('.plan-vue'), plan = JSON.parse(zone.querySelector('.plan-donnees').textContent);
+const base3d = new URL('sols/', document.currentScript?.src || location.href).href;
+window.plan3D = zone => {
+  const scene3d = zone.querySelector('.plan-vue'), plan = JSON.parse(zone.querySelector('.plan-donnees').textContent);
   const T = THREE, calme = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const C = { papier: '#ECEDE7', blanc: '#F8F9F5', foret: '#1F473E', nuit: '#143029', orange: '#F38F1E', menthe: '#3DDC97', bois: '#C98B52', siege: '#D9D2C3', rideau: '#6E1E2B', mer: '#2F86B5' };
   const MUR = 1.35, EP = .2, pieces = plan.pieces, X = Math.max(...pieces.map(p => p.x + p.l)), Z = Math.max(...pieces.map(p => p.z + p.p));
+  // Accueil : l'immeuble posé sur le boulevard, avec le parking et le métro. Directions d'après la carte (data/acces.json) : la mer à l'est (z négatif), le parking au sud (x positif), le métro au nord-ouest. Distances resserrées.
+  const QUARTIER = 'quartier' in zone.dataset, SOL = -4.6, LIEUX = QUARTIER ? { parking: { x: 19.6, z: -8.6, l: 8, p: 7.4, y: -1.2 }, metro: { x: -9.8, z: .6, l: 3.4, p: 5.4, y: -1.9 } } : {}, MER = QUARTIER ? { y: -5.1, z: -7.2 } : { y: -.95, z: 0 };
 
   const rendu = new T.WebGLRenderer({ antialias: true, alpha: true });
   rendu.setPixelRatio(Math.min(devicePixelRatio, innerWidth < 760 ? 1.75 : 2));
   rendu.shadowMap.enabled = true; rendu.shadowMap.type = T.PCFShadowMap; rendu.shadowMap.autoUpdate = false;
-  const scene = new T.Scene(), camera = new T.PerspectiveCamera(26, 1, 1, 200);
+  const scene = new T.Scene(), camera = new T.PerspectiveCamera(26, 1, 1, 260);
   scene.add(new T.HemisphereLight('#ffffff', '#c9b79c', 2.1));
   const soleil = new T.DirectionalLight('#fff1d8', 2.6);
   soleil.position.set(X / 2 - 11, 20, Z / 2 - 14); soleil.target.position.set(X / 2, 0, Z / 2); soleil.castShadow = true;
-  soleil.shadow.mapSize.set(2048, 2048); Object.assign(soleil.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 60 }); soleil.shadow.bias = -.0006; soleil.shadow.normalBias = .03;
+  soleil.shadow.mapSize.set(2048, 2048); Object.assign(soleil.shadow.camera, QUARTIER ? { left: -27, right: 27, top: 30, bottom: -27, near: 1, far: 80 } : { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 60 }); soleil.shadow.bias = -.0006; soleil.shadow.normalBias = .03;
   scene.add(soleil, soleil.target);
 
   // Un « lot » dessine toutes les formes semblables en une seule fois : fluide même sur téléphone
@@ -82,12 +84,12 @@
     for (const x of [b.x + .03, b.x + b.l - .03]) bati.pose('boite', C.nuit, x, .95, -b.p / 2, .06, .06, b.p);
   }
   for (const p of pieces) bati.pose('boite', C.blanc, p.x + p.l / 2, -.32, p.z + p.p / 2, p.l + .3, .62, p.p + .3);
-  bati.pose('boite', C.mer, X / 2, -1.1, -7, X + 9, .3, 9.6);
+  bati.pose('boite', C.mer, X / 2 + (QUARTIER ? .4 : 0), MER.y - .15, MER.z - 7, QUARTIER ? 39 : X + 9, .3, 9.6);
   // Les bateaux naviguent sans cesse, chacun sur sa ligne ; aux bords de la mer ils s'effacent en rapetissant. Aucun logo de compagnie.
   const toujours = [], bateau = (z, v, x0, dessin) => {
     const l = lot(); dessin((c, x, y, z, a, b, d) => l.pose('boite', c, x, y, z, a, b, d), (c, x, y, z, a, b, d) => l.pose('rond', c, x, y, z, a, b, d));
-    const g = l.groupe(), long = X + 8; g.children.forEach(m => m.castShadow = false); g.position.z = z; g.rotation.y = v < 0 ? Math.PI : 0; scene.add(g);
-    const f = t => { const u = ((x0 + v * t) % long + long) % long, k = Math.min(1, u / 1.6, (long - u) / 1.6); g.position.x = u - 4; g.position.y = -.95 + Math.sin(t * 1.1 + x0) * .025; g.rotation.z = Math.sin(t * .8 + x0) * .012; g.scale.setScalar(Math.max(.001, k)); }; toujours.push(f); f(0);
+    const g = l.groupe(), long = X + 8; g.children.forEach(m => m.castShadow = false); g.position.z = z + MER.z; g.rotation.y = v < 0 ? Math.PI : 0; scene.add(g);
+    const f = t => { const u = ((x0 + v * t) % long + long) % long, k = Math.min(1, u / 1.6, (long - u) / 1.6); g.position.x = u - 4; g.position.y = MER.y + Math.sin(t * 1.1 + x0) * .025; g.rotation.z = Math.sin(t * .8 + x0) * .012; g.scale.setScalar(Math.max(.001, k)); }; toujours.push(f); f(0);
   };
   bateau(-9.9, .34, 9, (b, r) => { b(C.blanc, 0, .3, 0, 4.4, .6, 1.1); b(C.blanc, 2.35, .36, 0, .5, .48, .7); b(C.foret, 0, .1, 0, 4.42, .16, 1.12); b(C.papier, -.1, .78, 0, 3.5, .36, .9); b('#2F5D77', -.1, .8, 0, 3.52, .12, .92); b(C.blanc, .3, 1.1, 0, 2.2, .3, .75); b('#2F5D77', 1.1, 1.12, 0, .64, .12, .77); r(C.orange, -.6, 1.5, 0, .4, .6, .4); r(C.nuit, -.6, 1.82, 0, .42, .08, .42); }); // ferry
   bateau(-7.6, -.24, 17, (b, r) => { b(C.nuit, 0, .26, 0, 4.2, .56, .95); b('#8C3B2E', 0, .05, 0, 4.22, .14, .97); [[-.9, C.orange], [-.3, '#2F5D77'], [.3, C.menthe], [.9, '#C4566B'], [1.5, '#E8C547']].forEach(([x, c], i) => { b(c, x, .7, 0, .54, .32, .8); if (i % 2) b(i > 2 ? C.orange : C.blanc, x, 1.02, 0, .54, .3, .8); }); b(C.papier, -1.65, .95, 0, .6, .85, .8); b(C.nuit, -1.62, 1.2, 0, .62, .14, .82); }); // cargo
@@ -96,7 +98,54 @@
   for (const c of plan.cheminees) { const bloc = (d, y, h, l, e, t) => c.sens === 'z' ? bati.pose('boite', t, c.x + c.vers * d, y, c.z, e, h, l) : bati.pose('boite', t, c.x, y, c.z + c.vers * d, l, h, e); bloc(.3, .55, 1.1, 1.5, .38, c.couleur); bloc(.47, .42, .75, .85, .08, C.nuit); }
   const plante = (x, z) => { bati.pose('rond', '#7A4438', x, .2, z, .34, .4, .34); for (const [i, j, h] of [[0, 0, .85], [.16, .1, .65], [-.14, .12, .7], [.02, -.17, .6]]) bati.pose('boule', '#3E7D4F', x + i, h, z + j, .34, .5, .34); };
   for (const p of pieces) if (p.nom) plante(p.x + p.l - .45, p.z + p.p - .45);
+  // Le quartier de l'accueil : étages, boulevard, parking sous sa terrasse, bouche de métro, trajets à pied. Tout est indicatif sauf les noms et les directions.
+  const TRAJETS = [];
+  if (QUARTIER) {
+    const pose = bati.pose, sol = (c, x1, x2, z1, z2, y = 0, h = .1) => pose('boite', c, (x1 + x2) / 2, SOL + y - h / 2, (z1 + z2) / 2, x2 - x1, h, z2 - z1);
+    sol('#DDD6C8', -11, 28.2, -9.2, 27.4, 0, .5); sol('#6B7772', -11, 28.2, -6.6, -3.2, .02, .02); sol('#6B7772', -5.6, -3.4, -3.2, 27.4, .02, .02); // boulevard et rue
+    for (let x = -10.4; x < 28; x += 1.5) sol(C.papier, x, x + .8, -4.96, -4.84, .03, .01); for (let z = -1.6; z < 27; z += 1.5) sol(C.papier, -4.56, -4.44, z, z + .8, .03, .01);
+    for (const [x1, x2, z1, z2] of [[-5.5, -3.5, -2.9, -1.3], [17.6, 19, -6.5, -3.3]]) for (let k = 0; k < 6; k++) x2 - x1 > 1.6 ? sol(C.blanc, x1 + .1 + k * .34, x1 + .28 + k * .34, z1, z2, .035, .01) : sol(C.blanc, x1, x2, z1 + .15 + k * .54, z1 + .43 + k * .54, .035, .01);
+    // Les étages du dessous, simplifiés
+    for (const p of pieces) pose('boite', '#EFEBE0', p.x + p.l / 2, (SOL - .63) / 2, p.z + p.p / 2, p.l + .2, -SOL - .63, p.p + .2);
+    const baies = (n, x, z, dx, dz) => { for (let i = 0; i < n; i++) for (const y of [-1.35, -2.35, -3.35]) pose('boite', y < -3 ? C.nuit : '#7FA9BC', x + dx * i, y, z + dz * i, dx ? .62 : .08, .62, dz ? .62 : .08); };
+    baies(11, 2, -.12, 1.4, 0); baies(6, 1.18, 14, 0, 2.1); baies(4, 1.18, .9, 0, 1.4); baies(5, 2, 25.92, 1.3, 0); baies(3, 16.51, 1, 0, 2);
+    pose('boite', C.orange, 14.9, SOL + .75, -.16, 1, 1.5, .12); // l'entrée, sur le boulevard
+    // Immeubles voisins, volontairement neutres
+    for (const [x1, x2, z1, z2, h, c] of [[17.8, 27.6, .2, 9.4, 3.1, '#E9E3D5'], [17.8, 27.6, 11.4, 25.6, 2.5, '#E3DCCB'], [-10.8, -6.4, 8.4, 17, 1.7, '#E9E3D5'], [-10.8, -6.4, 19, 27, 1.7, '#E3DCCB']]) {
+      pose('boite', c, (x1 + x2) / 2, SOL + h / 2, (z1 + z2) / 2, x2 - x1, h, z2 - z1); pose('boite', '#D8D1C1', (x1 + x2) / 2, SOL + h, (z1 + z2) / 2, x2 - x1 + .2, .12, z2 - z1 + .2);
+      for (let y = .7; y < h - .3; y += .9) { for (let z = z1 + .8; z < z2 - .4; z += 1.2) for (const x of [x1, x2]) pose('boite', '#9DB9C4', x, SOL + y, z, .06, .5, .5); for (let x = x1 + .8; x < x2 - .4; x += 1.2) pose('boite', '#9DB9C4', x, SOL + y, z2, .5, .5, .06); }
+    }
+    const palmier = (x, z) => { pose('rond', '#9A7448', x, SOL + .75, z, .13, 1.5, .13); for (let i = 0; i < 6; i++) pose('boule', '#3E7D4F', x + Math.cos(i * 1.05) * .34, SOL + 1.52, z + Math.sin(i * 1.05) * .34, .62, .2, .3, -i * 1.05); };
+    for (let x = -9; x < 18; x += 3) palmier(x, -7.6); for (let z = 1; z < 26; z += 4) palmier(-2.7, z);
+    const auto = (x, z, c, tour = 0) => { const s = Math.sin(tour), k = Math.cos(tour); pose('boite', c, x, SOL + .27, z, 1.25, .28, .62, tour); pose('boite', '#CFE3EA', x, SOL + .5, z, .7, .2, .54, tour); pose('boite', c, x, SOL + .61, z, .66, .05, .54, tour); for (const i of [-.4, .4]) for (const j of [-.28, .28]) pose('boule', C.nuit, x + i * k + j * s, SOL + .15, z - i * s + j * k, .25, .25, .25); };
+    { // Parking : des places, et la terrasse du café au-dessus d'une partie
+      const { x, z, l, p } = LIEUX.parking; sol('#59645F', x, x + l, z, z + p - 2, .04, .04); for (let i = 0; i <= 5; i++) for (const d of [z + .1, z + 3.3]) sol(C.blanc, x + .25 + i * 1.5, x + .31 + i * 1.5, d, d + 1.8, .05, .01);
+      [C.orange, '#F8F9F5', '#2F5D77', '#C4566B', C.menthe].forEach((c, i) => auto(x + 1.03 + i * 1.5, z + 4.2, c, Math.PI / 2)); ['#E8C547', '#8ED0E4', null, '#4B5A63', '#F8F9F5'].forEach((c, i) => c && auto(x + 1.03 + i * 1.5, z + 1, c, Math.PI / 2));
+      const ty = SOL + 1.75; pose('boite', C.papier, x + l / 2, ty, z + 1, l, .16, 2.4); for (let i = 0; i < 4; i++) for (const d of [.05, 2]) pose('boite', C.papier, x + .2 + i * (l - .4) / 3, SOL + .85, z + d, .16, 1.7, .16);
+      for (let i = 0; i < 3; i++) { const tx = x + 1.4 + i * 2.6; pose('rond', C.nuit, tx, ty + .55, z + 1, .05, 1, .05); pose('rond', i % 2 ? C.papier : C.orange, tx, ty + 1.05, z + 1, 1.5, .08, 1.5); pose('rond', C.blanc, tx, ty + .42, z + 1, .7, .05, .7); }
+      pose('boite', C.nuit, x - .3, SOL + 1.35, z + p - 2.1, .1, 2.7, .1); pose('boite', '#2463A8', x - .3, SOL + 2.75, z + p - 2.1, 1.1, 1.1, .16);
+    }
+    { // Métro : l'escalier qui descend, son garde-corps et son panneau
+      const { x, z, l, p } = LIEUX.metro, cx = x + l / 2; sol('#E9E6DE', x, x + l, z, z + p, .05, .05); sol(C.nuit, cx - .8, cx + .8, z + 1, z + 4.4, .06, .02); for (let i = 0; i < 7; i++) sol(i % 2 ? '#8A948F' : '#A9B2AD', cx - .75, cx + .75, z + 4.4 - (i + 1) * .38, z + 4.4 - i * .38, .1 - i * .005, .03);
+      for (const d of [-.88, .88]) { pose('boite', C.foret, cx + d, SOL + .62, z + 2.7, .08, .08, 3.5); for (let i = 0; i < 6; i++) pose('boite', C.foret, cx + d, SOL + .33, z + 1 + i * .68, .06, .6, .06); } pose('boite', C.foret, cx, SOL + .5, z + .98, 1.8, .85, .08);
+      pose('boite', C.nuit, x + .35, SOL + 1.2, z + 4.8, .1, 2.4, .1); pose('boite', '#1E5FA8', x + .35, SOL + 2.55, z + 4.8, 1.1, 1.1, .16);
+    }
+    // Les deux trajets à pied, en pointillés orange
+    const M = LIEUX.metro, K = LIEUX.parking, porteX = 14.9;
+    TRAJETS.push([[M.x + 1.7, M.z + 4.7], [-6, M.z + 4.7], [-6, -2.1], [-2, -2.1], [-2, -1.7], [porteX, -1.7], [porteX, -.5]], [[K.x + 3.6, K.z + 2.6], [K.x - .9, K.z + 2.6], [18.3, -6.9], [18.3, -2], [porteX, -2], [porteX, -.5]]);
+    TRAJETS.forEach(t => { for (let i = 1; i < t.length; i++) { const [a, b] = t[i - 1], [c, d] = t[i], n = Math.hypot(c - a, d - b); for (let k = .2; k < n; k += .62) pose('rond', C.orange, a + (c - a) * k / n, SOL + .07, b + (d - b) * k / n, .26, .05, .26); } });
+    // Quelques voitures sur le boulevard
+    [[-5.75, 1.5, 4, '#F8F9F5'], [-5.75, 1.5, 24, C.orange], [-4.05, -1.3, 12, '#2F5D77'], [-4.05, -1.3, 31, '#E8C547']].forEach(([z, v, x0, c]) => {
+      const l = lot(); l.pose('boite', c, 0, .27, 0, 1.25, .28, .62); l.pose('boite', '#CFE3EA', 0, .5, 0, .7, .2, .54); l.pose('boite', c, 0, .61, 0, .66, .05, .54); for (const i of [-.4, .4]) for (const j of [-.28, .28]) l.pose('boule', C.nuit, i, .15, j, .25, .25, .25);
+      const g = l.groupe(); g.children.forEach(m => m.castShadow = false); g.position.set(0, SOL, z); g.rotation.y = v < 0 ? Math.PI : 0; scene.add(g); const f = t => { const u = ((x0 + v * t) % 38 + 38) % 38, k = Math.max(.01, Math.min(1, u, 38 - u)); g.position.x = u - 10.4; g.scale.setScalar(k); }; f(0); toujours.push(f);
+    });
+  }
   scene.add(bati.groupe());
+  // Lettres des panneaux, dessinées en pixels
+  if (QUARTIER) for (const [lettre, x, z, y, fond] of [['P', LIEUX.parking.x - .3, LIEUX.parking.z + LIEUX.parking.p - 2.1, 2.75, '#2463A8'], ['M', LIEUX.metro.x + .35, LIEUX.metro.z + 4.8, 2.55, '#1E5FA8']]) {
+    const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.fillStyle = fond; g.fillRect(0, 0, 64, 64); g.fillStyle = '#fff'; g.font = '700 50px sans-serif'; g.textAlign = 'center'; g.fillText(lettre, 32, 50);
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; const m = new T.Mesh(FORMES.boite, new T.MeshLambertMaterial({ map: t })); m.scale.set(1.5, 1.5, 1.5); m.position.set(x, SOL + y + .4, z); scene.add(m);
+  }
 
   // Tableaux en pixel art, dessinés ici sur 24 x 24. Pour accrocher une vraie œuvre (avec l'accord écrit de l'artiste) :
   // remplacer l'une des trois dernières entrées par { image: 'fichier.webp' }, déposé dans assets/sols/.
@@ -247,10 +296,16 @@
     });
     if (e === 2) gens.filter(g => g.part && g.role === 'attend').slice(0, 3).forEach((g, i) => { g.role = 'marche'; g.fin = 'cabine'; g.file = [[ASC.x + cases[i][0], ASC.z + cases[i][1]]]; g.but = [ASC.x, PALIER.z + PALIER.p - .25]; });
   };
+  // Passants de l'accueil : du métro et du parking jusqu'à la porte, et retour
+  const longueurs = TRAJETS.map(t => t.slice(1).reduce((n, [x, z], i) => n + Math.hypot(x - t[i][0], z - t[i][1]), 0));
+  const passer = g => {
+    const t = TRAJETS[g.route], long = longueurs[g.route]; let d = (g.depart + horloge * g.v) % (2 * long), sens = 1; if (d > long) { d = 2 * long - d; sens = -1; }
+    for (let i = 1; i < t.length; i++) { const [a, b] = t[i - 1], [c, e] = t[i], n = Math.hypot(c - a, e - b); if (d <= n || i === t.length - 1) { const k = Math.min(1, d / n); g.dx = (c - a) / n * sens; g.dz = (e - b) / n * sens; g.x = a + (c - a) * k + g.dz * .16; g.z = b + (e - b) * k - g.dx * .16; return; } d -= n; }
+  };
   const avancer = dt => {
     horloge += dt; for (const f of toujours) f(horloge); for (const f of mobiles) f(horloge); ascenseur(dt);
     for (const g of gens) {
-      g.t += dt; if (g.role === 'defile') { defiler(g); continue; } if (g.role !== 'marche') continue;
+      g.t += dt; if (g.role === 'defile') { defiler(g); continue; } if (g.role === 'passant') { passer(g); continue; } if (g.role !== 'marche') continue;
       if (g.pause > 0) { g.pause -= dt; continue; }
       if (!g.but) { partir(g); if (!g.but) continue; }
       const ex = g.but[0] - g.x, ez = g.but[1] - g.z, d = Math.hypot(ex, ez), pas = g.v * dt;
@@ -265,11 +320,11 @@
       const l = Math.hypot(g.dx, g.dz) || 1, face = (g.dx * sa + g.dz * ca) / l, lat = (g.dx * ca - g.dz * sa) / l, dos = face < -.35, cote = Math.abs(lat) > .8, marche = g.role === 'marche' && !(g.pause > 0) && g.but, f = Math.floor(g.t * 6) % 4; let k;
       if (g.role === 'assis') k = cote ? 13 : dos ? 10 : 9;
       else if (g.role === 'filme' || g.role === 'monte' || g.role === 'attend') k = cote ? 6 : dos ? 3 : 0;
-      else if (marche || g.role === 'defile' && !g.fixe) k = cote ? [6, 7, 6, 8][f] : (dos ? 3 : 0) + [0, 1, 0, 2][f];
+      else if (marche || g.role === 'passant' || g.role === 'defile' && !g.fixe) k = cote ? [6, 7, 6, 8][f] : (dos ? 3 : 0) + [0, 1, 0, 2][f];
       else if (g.role === 'parle') k = Math.sin(g.t * .9) > .1 && f % 2 ? (dos ? 3 : 11) : cote ? 6 : dos ? 3 : 0;
       else if (g.role === 'presente') k = Math.floor(g.t * 1.4) % 3 ? 12 : 11;
       else k = cote ? 6 : dos ? 3 : 0;
-      lieu.setXYZ(i, g.x, g.role === 'monte' ? g.y : g.role === 'assis' ? .16 : g.role === 'defile' ? .06 : .02, g.z); dessin.setXYZ(i, k, g.allure, lat < 0 ? -1 : 1);
+      lieu.setXYZ(i, g.x, g.role === 'monte' ? g.y : g.role === 'passant' ? SOL + .06 : g.role === 'assis' ? .16 : g.role === 'defile' ? .06 : .02, g.z); dessin.setXYZ(i, k, g.allure, lat < 0 ? -1 : 1);
     });
     foule.count = gens.length; lieu.needsUpdate = dessin.needsUpdate = true;
   };
@@ -348,20 +403,45 @@
       m.equipe.push({ x: x - 1.6, z: zr + 1.3, dx: .6, dz: -1, role: 'debout' }, { x: x - 2.1, z: zr + 1.45, dx: .8, dz: -1, role: 'debout' });
     },
   };
+  // Hackathon (Amine, 27 déc. 2026) : conférences dans Sefar, équipes de trois ou quatre autour des tables dans toutes les autres salles, sans dépasser les places annoncées
+  AMBIANCES.hackathon = m => {
+    const pose = m.l.pose, ECRANS = [C.menthe, C.orange, '#8ED0E4', '#F8F9F5']; let equipe = 0;
+    const poste = (x, z, vers, c) => { pose('boite', '#6B7772', x, .775, z + vers * .16, .3, .02, .2); pose('boite', '#6B7772', x, .88, z + vers * .05, .3, .2, .02); pose('boite', c, x, .885, z + vers * .065, .26, .15, .01); };
+    for (const p of pieces) {
+      const cx = p.x + p.l / 2, cz = p.z + p.p / 2;
+      if (p.id === 'sefar') { // estrade, écran, pupitre et public
+        pose('boite', C.bois, cx, .1, p.z + .85, 4.4, .2, 1.3); pose('boite', C.nuit, cx - .5, 1.2, p.z + .2, 2.7, 1.45, .06); pose('boite', C.foret, cx - .5, 1.2, p.z + .24, 2.56, 1.3, .02); pose('boite', C.menthe, cx - 1, 1.45, p.z + .26, 1.1, .14, .02); pose('boite', '#F8F9F5', cx - .75, 1.15, p.z + .26, 1.6, .08, .02); pose('boite', '#F8F9F5', cx - .95, .95, p.z + .26, 1.2, .08, .02);
+        pose('boite', C.orange, cx + 1.75, .62, p.z + 1, .5, .85, .36); m.pris.push([cx, p.z + .8, 2.2]);
+        for (let i = 0; i < p.places; i++) m.chaise(cx + (i % 9 - 4) * .58 + (i % 9 < 4.5 ? -.15 : .15), p.z + 2.25 + Math.floor(i / 9) * .76, 0);
+      }
+      const plan = { emir: [3, 2], casbah: [2, 3], djazairia: [2, 2], zighoud: [1, 2] }[p.id]; if (plan) {
+        const [nx, nz] = plan, px = Math.min(2.15, (p.l - .5) / nx), pz = Math.min(2.6, (p.p - .5) / nz); let reste = p.places;
+        for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+          const x = cx + (i - (nx - 1) / 2) * px, z = cz + (j - (nz - 1) / 2) * pz, debout = equipe % 3 === 1, trois = equipe % 3 === 2; equipe++; m.table(x, z, 1.2, .72);
+          const places = [[-.32, .62, 0], [.32, .62, 0], [-.32, -.62, Math.PI], ...(debout || trois ? [] : [[.32, -.62, Math.PI]])];
+          for (const [a, b, t] of places) if (reste-- > 0) { m.chaise(x + a, z + b, t); poste(x + a, z + Math.sign(b) * .08, Math.sign(b), ECRANS[(equipe + (a > 0)) % 4]); }
+          if (debout && reste-- > 0) { m.equipe.push({ x: x + .34, z: z - .62, dx: -.4, dz: 1, role: 'parle' }); }
+          for (let k = 0; k < 3; k++) pose('boite', ['#E8C547', C.orange, C.menthe][k], x - .1 + k * .12, .772, z + .02 * k, .09, .01, .09);
+        }
+      }
+      if (p.disposition === 'buffet') { m.buffet(p); m.mange(cx - .9, cz + 1.4); m.mange(cx + 1, cz + 1.4); }
+    }
+  };
   // Le défilé et le tournage occupent une partie de l'espace : le plan s'en approche
   const SCENES = { defile: 'hall', tournage: 'sefar' }, CADRE = { x: 3.4, z: .2, l: 12.8, p: 8.8 };
   // Qui fait quoi selon l'ambiance
   const peupler = (nom, m) => {
     gens = []; graine = 7; nAllure = 0; obstacles = [...m.pris]; const orateur = ORATEUR;
-    const orateurs = nom === 'reunion' ? [['sefar', .72, .9], ['emir', .5, .14], ['casbah', .5, .12]] : nom === 'tournage' ? [['emir', .5, .14], ['casbah', .5, .12]] : nom === 'reception' ? [['emir', .5, .16]] : [];
-    for (const [id, u, v] of orateurs) { const p = pieces.find(q => q.id === id), z = id === 'sefar' ? p.z + .95 : p.z + p.p * v; ajouter({ x: p.x + p.l * u, z, role: 'presente', piece: p, ...(id === (nom === 'reunion' ? 'sefar' : 'emir') && { allure: orateur }) }); obstacles.push([p.x + p.l * u, z, .6]); }
+    const orateurs = nom === 'hackathon' ? [['sefar', .56, 0]] : nom === 'reunion' ? [['sefar', .72, .9], ['emir', .5, .14], ['casbah', .5, .12]] : nom === 'tournage' ? [['emir', .5, .14], ['casbah', .5, .12]] : nom === 'reception' ? [['emir', .5, .16]] : [];
+    for (const [id, u, v] of orateurs) { const p = pieces.find(q => q.id === id), z = id === 'sefar' ? p.z + .95 : p.z + p.p * v; ajouter({ x: p.x + p.l * u, z, role: 'presente', piece: p, ...(id === (nom === 'reunion' || nom === 'hackathon' ? 'sefar' : 'emir') && { allure: orateur }) }); obstacles.push([p.x + p.l * u, z, .6]); }
     const salle = SCENES[nom]; SCENES_PRISES.clear(); if (salle) SCENES_PRISES.add(salle); defileEnCours = nom === 'defile'; tourAsc = 0; etape = 3; ASC.y = ASC.bas;
     for (const o of m.equipe) { const g = { piece: dedans(o.x, o.z), role: 'filme', ...o }; ajouter(g); obstacles.push([o.x, o.z, .45]); if (o.role === 'filme') { const vrai = gens[gens.length - 1]; Object.defineProperty(vrai, 'x', { get: () => o.x }); } }
+    TRAJETS.forEach((t, route) => { for (let i = 0; i < 4; i++) { ajouter({ x: 0, z: 0, role: 'passant', route, depart: longueurs[route] * i / 2, v: .7 + i * .06 }); passer(gens[gens.length - 1]); } });
     if (nom === 'defile') for (let i = 0; i < MANNEQUINS; i++) { ajouter({ x: 0, z: 0, role: 'defile', rang: i, allure: ORATEUR + 1 + i % TENUES }); defiler(gens[gens.length - 1]); }
-    for (const [x, z, dx, dz] of m.sieges) { const q = dedans(x, z); if (hasard() < (q?.disposition === 'bureau' ? .5 : q?.id === salle ? .97 : .68)) ajouter({ x: x + dx * .04, z: z + dz * .04, dx, dz, role: 'assis' }); obstacles.push([x, z, .34]); }
+    for (const [x, z, dx, dz] of m.sieges) { const q = dedans(x, z); if (nom === 'hackathon' && q?.disposition !== 'bureau' || hasard() < (q?.disposition === 'bureau' ? .5 : q?.id === salle ? .97 : .68)) ajouter({ x: x + dx * .04, z: z + dz * .04, dx, dz, role: 'assis' }); obstacles.push([x, z, .34]); }
     for (const p of pieces) {
       const hall = p.disposition === 'hall', s = p.l * p.p; if (!p.nom && !hall || p.id === salle) continue;
-      const [d, n] = nom === 'reunion' || nom === 'tournage' ? [hall ? 2 : 0, hall ? 4 : p.disposition === 'buffet' ? 3 : 0] : nom === 'reception' || nom === 'defile' ? [Math.round(s / 16), Math.max(2, Math.round(s / 9))] : [hall ? 1 : Math.round(s / 34), Math.max(2, Math.round(s / 9))];
+      const [d, n] = nom === 'hackathon' ? [hall ? 2 : 0, hall ? 3 : p.disposition === 'buffet' ? 4 : p.id === 'sefar' ? 0 : 1] : nom === 'reunion' || nom === 'tournage' ? [hall ? 2 : 0, hall ? 4 : p.disposition === 'buffet' ? 3 : 0] : nom === 'reception' || nom === 'defile' ? [Math.round(s / 16), Math.max(2, Math.round(s / 9))] : [hall ? 1 : Math.round(s / 34), Math.max(2, Math.round(s / 9))];
       for (let i = 0; i < d; i++) duo(p); for (let i = 0; i < n; i++) promeneur(p);
     }
   };
@@ -378,9 +458,9 @@
   const vue = { x: 0, z: 0, d: 40, a: 0, h: 0 }; let but = { ...vue }, choix = '', scenique = '', zoom = 1, base, attente = 0, L = 1, H = 1;
   const angle = () => L > H * 1.1 ? -1.12 : -.3; // écran large : l'espace s'étire dans la largeur
   const cadrer = () => {
-    const p = scenique === 'defile' ? CADRE : pieces.find(q => q.id === choix), demi = p ? Math.max(p.l, p.p) * .78 : Math.hypot(X, Z) / 2 * (L > H * 1.1 ? 1.04 : .9);
+    const p = scenique === 'defile' ? CADRE : pieces.find(q => q.id === choix) || LIEUX[choix], large = L > H * 1.1, demi = p ? Math.max(p.l, p.p) * (LIEUX[choix] ? 1.15 : .78) : QUARTIER ? (large ? 19.6 : 19) : Math.hypot(X, Z) / 2 * (large ? 1.04 : .9);
     const tan = Math.tan(camera.fov * Math.PI / 360), d = Math.max(demi / (tan * camera.aspect), demi * .82 / tan);
-    but.x = p ? p.x + p.l / 2 : X / 2; but.z = p ? p.z + p.p / 2 : Z / 2 + (L > H * 1.1 ? -.5 : .8); but.d = d / zoom; base = { x: but.x, z: but.z, d };
+    but.x = p ? p.x + p.l / 2 : X / 2; but.z = p ? p.z + p.p / 2 : Z / 2 + (L > H * 1.1 ? -.5 : .8); if (!p && QUARTIER) { but.x = large ? 6.4 : 7.4; but.z = large ? 6 : 5; } but.d = d / zoom; base = { x: but.x, z: but.z, d };
   };
   const etiquettes = [...scene3d.querySelectorAll('.plan-nom')], v3 = new T.Vector3();
   const peindre = () => {
@@ -388,7 +468,7 @@
     for (const k in vue) { const e = but[k] - vue[k]; if (Math.abs(e) > .002 && !calme) { vue[k] += e * .14; bouge = true; } else vue[k] = but[k]; }
     camera.position.set(vue.x + vue.d * Math.sin(vue.a) * Math.cos(vue.h), vue.d * Math.sin(vue.h), vue.z + vue.d * Math.cos(vue.a) * Math.cos(vue.h));
     camera.lookAt(vue.x, 0, vue.z); poserGens(); rendu.render(scene, camera);
-    for (const n of etiquettes) { const p = pieces.find(q => q.id === n.dataset.piece); if (n.classList.contains('asc')) v3.set(ASC.x, 4.6, ASC.z + .8); else v3.set(p ? p.x + p.l / 2 : X / 2, p ? 1.75 : -.9, p ? p.z + p.p / 2 : -5.2); v3.project(camera); let gx = (v3.x + 1) / 2 * L; if (gx < L && n.classList.contains('asc')) gx = Math.min(gx, L - n.offsetWidth / 2 - 8); n.style.transform = `translate(${gx.toFixed(1)}px,${((1 - v3.y) / 2 * H).toFixed(1)}px) translate(-50%,-50%)`; }
+    for (const n of etiquettes) { const p = pieces.find(q => q.id === n.dataset.piece) || LIEUX[n.dataset.piece]; if (n.classList.contains('asc')) v3.set(ASC.x, 4.6, ASC.z + .8); else v3.set(p ? p.x + p.l / 2 : X / 2, p ? p.y ?? 1.75 : MER.y, p ? p.z + p.p / 2 : MER.z - 5.2); v3.project(camera); let gx = (v3.x + 1) / 2 * L; if (n.classList.contains('venue') && gx > -60 && gx < L + 60) gx = Math.max(n.offsetWidth / 2 + 6, Math.min(gx, L - n.offsetWidth / 2 - 6)); if (gx < L && n.classList.contains('asc')) gx = Math.min(gx, L - n.offsetWidth / 2 - 8); n.style.transform = `translate(${gx.toFixed(1)}px,${((1 - v3.y) / 2 * H).toFixed(1)}px) translate(-50%,-50%)`; }
     if (bouge) dessiner();
   };
   const dessiner = () => { attente ||= requestAnimationFrame(peindre); };
@@ -469,4 +549,4 @@
   scene3d.prepend(toile); taille(); scene3d.dataset.zoom = 1; Object.assign(but, { a: angle(), h: .82 }); Object.assign(vue, but);
   if (!calme) { vue.a -= .5; vue.d *= 1.18; }
   zone.querySelector('[data-geste=pause]').setAttribute('aria-pressed', arret); ambiance('reception'); zone.classList.add('pret'); new ResizeObserver(taille).observe(scene3d);
-}
+};

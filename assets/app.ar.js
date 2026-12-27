@@ -379,13 +379,15 @@ const nomSalle = (n => x => n[x] || x)({"Tout l’espace":"الفضاء بالك
   const boule = $('.globe');
   if (boule && 'IntersectionObserver' in window) { const g = new IntersectionObserver(([x]) => { if (!x.isIntersecting) return; g.disconnect(); const s = document.createElement('script'); s.src = boule.dataset.script; document.body.append(s); }, { rootMargin: '400px' }); g.observe(boule); }
 
+  // Sommaire de « Louer une salle » : on descend sans changer d'adresse, l'aperçu en une page comprend ainsi les liens
+  $$('[data-ici]').forEach(a => a.addEventListener('click', ev => { ev.preventDefault(); ev.stopPropagation(); document.getElementById(a.dataset.ici)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); }));
+
   // Plan 3D : le moteur ne se charge qu'à l'approche du plan. En cas d'échec, l'image fixe reste.
-  const plan = $('.plan');
-  if (plan && 'IntersectionObserver' in window) {
+  if ('IntersectionObserver' in window) for (const plan of $$('.plan')) {
     const script = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = ko; document.body.append(s); });
     const guet = new IntersectionObserver(async l => {
       if (!l.some(x => x.isIntersecting)) return; guet.disconnect();
-      try { await script(plan.dataset.moteur); await script(plan.dataset.script); } catch { /* l'image fixe suffit */ }
+      try { if (!window.plan3D) { await script(plan.dataset.moteur); await script(plan.dataset.script); } window.plan3D(plan); } catch (e) { console.warn(e); /* l'image fixe suffit */ }
     }, { rootMargin: '500px' });
     guet.observe(plan);
   }
@@ -492,7 +494,7 @@ const nomSalle = (n => x => n[x] || x)({"Tout l’espace":"الفضاء بالك
       const pris = noms(), entier = pris.includes('Tout l’espace');
       $$('[data-salle]').forEach(b => { const o = pris.includes(b.dataset.salle); b.setAttribute('aria-pressed', o); b.textContent = o ? 'تم الاختيار، إزالة' : b.dataset.texte; });
       $$('.plan-nom[data-piece]').forEach(b => b.classList.toggle('choisie', entier || pris.map(nomSalle).includes(b.textContent)));
-      const p = $('.plan'); p.dataset.choisies = JSON.stringify(entier ? ['*'] : pris); p.dispatchEvent(new Event('choix'));
+      const p = $('#plan .plan'); p.dataset.choisies = JSON.stringify(entier ? ['*'] : pris); p.dispatchEvent(new Event('choix'));
       const lieux = pris.filter(x => x !== 'À conseiller'); paniers.forEach(x => { x.hidden = !lieux.length; $('p', x).textContent = lieux.length ? `اختياركم: ${lieux.map(nomSalle).join(', ')}` : ''; });
     };
     // « Tout l'espace » et « Conseillez-moi » ne se cumulent pas avec une salle
