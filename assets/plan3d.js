@@ -456,6 +456,7 @@ window.plan3D = zone => {
   };
 
   // Caméra : elle vise tout l'espace ou une pièce
+  let tour = QUARTIER && !calme;
   const vue = { x: 0, z: 0, d: 40, a: 0, h: 0 }; let but = { ...vue }, choix = '', scenique = '', zoom = 1, base, attente = 0, L = 1, H = 1;
   const angle = () => L > H * 1.1 ? -1.12 : -.3; // écran large : l'espace s'étire dans la largeur
   const cadrer = () => {
@@ -466,7 +467,7 @@ window.plan3D = zone => {
   const etiquettes = [...scene3d.querySelectorAll('.plan-nom')], v3 = new T.Vector3();
   const peindre = () => {
     attente = 0; let bouge = false;
-    for (const k in vue) { const e = but[k] - vue[k]; if (Math.abs(e) > .002 && !calme) { vue[k] += e * .14; bouge = true; } else vue[k] = but[k]; }
+    for (const k in vue) { const e = but[k] - vue[k]; if (Math.abs(e) > .002 && !calme) { vue[k] += e * (tour ? .06 : .14); bouge = true; } else vue[k] = but[k]; }
     camera.position.set(vue.x + vue.d * Math.sin(vue.a) * Math.cos(vue.h), vue.d * Math.sin(vue.h), vue.z + vue.d * Math.cos(vue.a) * Math.cos(vue.h));
     camera.lookAt(vue.x, 0, vue.z); poserGens(); rendu.render(scene, camera);
     for (const n of etiquettes) { const p = pieces.find(q => q.id === n.dataset.piece) || LIEUX[n.dataset.piece]; if (n.classList.contains('asc')) v3.set(ASC.x, 4.6, ASC.z + .8); else v3.set(p ? p.x + p.l / 2 : X / 2, p ? p.y ?? 1.75 : MER.y, p ? p.z + p.p / 2 : MER.z - 5.2); v3.project(camera); let gx = (v3.x + 1) / 2 * L; if (n.classList.contains('venue') && gx > -60 && gx < L + 60) gx = Math.max(n.offsetWidth / 2 + 6, Math.min(gx, L - n.offsetWidth / 2 - 6)); if (gx < L && n.classList.contains('asc')) gx = Math.min(gx, L - n.offsetWidth / 2 - 8); n.style.transform = `translate(${gx.toFixed(1)}px,${((1 - v3.y) / 2 * H).toFixed(1)}px) translate(-50%,-50%)`; }
@@ -481,11 +482,19 @@ window.plan3D = zone => {
     avancer(Math.min(dt, 200) / 1000); tourner(Math.min(dt, 200) / 1000); dessiner(); minuteur = setTimeout(vivre, rythme);
   };
   // Accueil : les ambiances se suivent toutes seules, dans l'ordre des boutons, tant que le plan est à l'écran. Dès que le visiteur choisit, tourne ou zoome, il garde la main.
-  const boutons = [...zone.querySelectorAll('[data-ambiance]')]; let tour = QUARTIER && !calme, passe = 0;
+  const boutons = [...zone.querySelectorAll('[data-ambiance]')]; let passe = 0;
   const jouer = a => { const avant = scenique; ambiance(a); if (SCENES[a] || avant) choisir(a === 'tournage' ? SCENES[a] : '', SCENES[a] ? a : ''); };
+  // La caméra s'approche d'une salle par ambiance, puis avance encore doucement. La réception commence par la vue d'ensemble. Le défilé et le tournage ont déjà leur cadrage.
+  const GROS_PLANS = { reception: 'emir', exposition: 'casbah', reunion: 'sefar', hackathon: 'emir' };
+  const approcher = (nom, part) => {
+    const p = pieces.find(q => q.id === GROS_PLANS[nom]); if (!p || nom === 'reception' && passe < 3) return;
+    const tan = Math.tan(camera.fov * Math.PI / 360), demi = Math.max(p.l, p.p) * (1.12 - .3 * part);
+    but.x = p.x + p.l / 2; but.z = p.z + p.p / 2; but.d = Math.max(demi / (tan * camera.aspect), demi * .82 / tan); zoom = base.d / but.d; scene3d.dataset.zoom = zoom.toFixed(2);
+  };
   const tourner = dt => {
     if (!tour) return; let i = boutons.findIndex(b => b.getAttribute('aria-pressed') === 'true'); const duree = boutons[i].dataset.ambiance === 'defile' ? 12 : 8;
-    if ((passe += dt) >= duree) { passe = 0; i = (i + 1) % boutons.length; jouer(boutons[i].dataset.ambiance); }
+    if ((passe += dt) >= duree) { passe = 0; i = (i + 1) % boutons.length; jouer(boutons[i].dataset.ambiance); if (!i) choisir(''); }
+    approcher(boutons[i].dataset.ambiance, passe / duree);
     zone.style.setProperty('--avance', (passe / duree).toFixed(3));
   };
   const finTour = () => { if (tour) { tour = false; delete zone.dataset.tour; } };
@@ -547,8 +556,8 @@ window.plan3D = zone => {
     const p = rayon.intersectObjects(sols)[0]?.object.userData.piece; const id = p?.aile || (p?.nom && p.id); choisir(id && id !== choix ? id : '');
   });
   zone.addEventListener('click', ev => {
-    const c = ev.target.closest('button'); if (!c) return; if (c.dataset.geste !== 'pause') finTour();
-    if (c.dataset.ambiance) jouer(c.dataset.ambiance);
+    const c = ev.target.closest('button'); if (!c) return; const enTour = tour; if (c.dataset.geste !== 'pause') finTour();
+    if (c.dataset.ambiance) { if (enTour) choisir(''); jouer(c.dataset.ambiance); }
     if ('piece' in c.dataset) choisir(c.dataset.piece);
     const g = c.dataset.geste; if (!g) return;
     if (g === 'plus' || g === 'moins') zoomer(g === 'plus' ? 1.25 : .8);
