@@ -601,32 +601,36 @@ const nomSalle = (n => x => n[x] || x)({"Tout l’espace":"The whole venue","À 
   } else document.addEventListener('click', ev => { const a = ev.target.closest('[data-reserver]'); if (a) garde.ecrire('reserver', a.dataset.reserver); });
   if (loc) document.addEventListener('click', ev => { const a = ev.target.closest('[data-reserver]'); if (a && !loc.offsetParent) garde.ecrire('reserver', a.dataset.reserver); });
 
-  // Proposer un défi : même envoi que les autres demandes, l'entreprise part dans « type »
-  const defi = $('#defi');
-  const versDefi = () => { const h = $('#proposer h2'); h.focus({ preventScroll: true }); $('#proposer').scrollIntoView({ block: 'start' }); };
-  document.addEventListener('click', ev => { const a = ev.target.closest('[data-defi]'); if (!a) return; if (defi?.offsetParent) { ev.preventDefault(); versDefi(); } else garde.ecrire('versDefi', '1'); });
-  if (defi) {
-    const CHAMPS = ['prenom', 'nom', 'telephone', 'entreprise', 'email', 'message'], x = c => defi.elements[c], v = c => x(c).value.trim();
-    const REGLES = { prenom: t => t, nom: t => t, telephone: t => t.replace(/\D/g, '').length >= 8, entreprise: t => t, message: t => t };
-    const majour = () => { $('[data-par=wa]', defi).href = `https://wa.me/${defi.dataset.wa}?text=${encodeURIComponent(['Hello DjazairIA,', '', 'Request: submit a challenge', (v('prenom') || v('nom')) && `Name: ${`${v('prenom')} ${v('nom')}`.trim()}`, v('entreprise') && `Company: ${v('entreprise')}`, v('telephone') && `Phone: ${v('telephone')}`, v('message') && `\n${v('message')}`].filter((t, i) => i === 1 || t).join('\n'))}`; };
-    const marquer = (c, ko) => { $(`#d-${c}-erreur`).hidden = !ko; ko ? x(c).setAttribute('aria-invalid', 'true') : x(c).removeAttribute('aria-invalid'); return ko; };
-    const valide = () => { const faux = Object.keys(REGLES).filter(c => marquer(c, !REGLES[c](v(c)))); x(faux[0])?.focus(); return !faux.length; };
-    try { Object.entries(JSON.parse(garde.lire('defi')) || {}).forEach(([c, t]) => { x(c).value = t; }); } catch {}
+  // Proposer un défi, candidater à l'incubateur : même envoi que les autres demandes, l'entreprise part dans « type »
+  const COURTS = {
+    defi: { p: 'd', champs: ['prenom', 'nom', 'telephone', 'entreprise', 'email', 'message'], demande: 'submit a challenge', qui: 'Company', colonne: /*fr*/'Entreprise', code: 'innovation', bouton: 'Send my challenge', merci: 'We have received your challenge. We will call you back to discuss it.' },
+    candidature: { p: 'c', champs: ['prenom', 'nom', 'telephone', 'email', 'entreprise', 'lien', 'message'], demande: 'apply to the incubator', qui: 'Startup', colonne: /*fr*/'Startup', code: 'incubateur', bouton: 'Join the waiting list', merci: 'You are on the waiting list. We will contact you as soon as applications officially open.' },
+  };
+  const versCourt = id => { const s = $(`#${id}`).closest('section'); $('h2', s).focus({ preventScroll: true }); s.scrollIntoView({ block: 'start' }); };
+  const arriver = () => { const id = garde.lire('versCourt'); if (id && $(`#${id}`)?.offsetParent) { garde.ecrire('versCourt', null); versCourt(id); } };
+  document.addEventListener('click', ev => { const id = ev.target.closest('a[data-vers]')?.dataset.vers; if (!COURTS[id]) return; if ($(`#${id}`)?.offsetParent) { ev.preventDefault(); versCourt(id); } else garde.ecrire('versCourt', id); });
+  Object.entries(COURTS).forEach(([id, d]) => {
+    const f = $(`#${id}`); if (!f) return;
+    const x = c => f.elements[c], v = c => x(c)?.value.trim() || '';
+    const REGLES = { prenom: t => t, nom: t => t, telephone: t => t.replace(/\D/g, '').length >= 8, entreprise: t => t, message: t => t, ...(id === 'candidature' && { email: t => /^\S+@\S+\.\S+$/.test(t) }) };
+    const majour = () => { $('[data-par=wa]', f).href = `https://wa.me/${f.dataset.wa}?text=${encodeURIComponent(['Hello DjazairIA,', '', `Request: ${d.demande}`, (v('prenom') || v('nom')) && `Name: ${`${v('prenom')} ${v('nom')}`.trim()}`, v('entreprise') && `${d.qui} : ${v('entreprise')}`, v('lien') && `Website: ${v('lien')}`, v('telephone') && `Phone: ${v('telephone')}`, v('message') && `\n${v('message')}`].filter((t, i) => i === 1 || t).join('\n'))}`; };
+    const marquer = (c, ko) => { $(`#${d.p}-${c}-erreur`).hidden = !ko; ko ? x(c).setAttribute('aria-invalid', 'true') : x(c).removeAttribute('aria-invalid'); return ko; };
+    const valide = () => { const faux = d.champs.filter(c => REGLES[c] && marquer(c, !REGLES[c](v(c)))); x(faux[0])?.focus(); return !faux.length; };
+    try { Object.entries(JSON.parse(garde.lire(id)) || {}).forEach(([c, t]) => { if (x(c)) x(c).value = t; }); } catch {}
     majour();
-    defi.addEventListener('input', ev => { majour(); garde.ecrire('defi', JSON.stringify(Object.fromEntries(CHAMPS.map(c => [c, x(c).value])))); const c = ev.target.name; if (REGLES[c]?.(v(c))) marquer(c, false); });
-    $('[data-par=wa]', defi).addEventListener('click', ev => { if (!valide()) ev.preventDefault(); });
+    f.addEventListener('input', ev => { majour(); garde.ecrire(id, JSON.stringify(Object.fromEntries(d.champs.map(c => [c, x(c).value])))); const c = ev.target.name; if (REGLES[c]?.(v(c))) marquer(c, false); });
+    $('[data-par=wa]', f).addEventListener('click', ev => { if (!valide()) ev.preventDefault(); });
     let part = false;
-    defi.addEventListener('submit', async ev => {
-      ev.preventDefault(); if (part || !valide()) return; if (!defi.dataset.envoi) return $('[data-par=wa]', defi).click();
-      const b = $('[type=submit]', defi), dit = $('.retour-envoi', defi); part = true; b.setAttribute('aria-disabled', 'true'); b.textContent = 'Sending…'; dit.textContent = '';
-      const ok = await envoyerDemande(defi.dataset.envoi, { formulaire: 'innovation', type: /*fr*/`Entreprise : ${v('entreprise')}`, nom: `${v('prenom')} ${v('nom')}`, telephone: v('telephone'), email: v('email'), message: v('message'), site: x('site').value });
-      if (ok) { defi.reset(); garde.ecrire('defi', null); majour(); }
-      dit.textContent = ok ? 'We have received your challenge. We will call you back to discuss it.' : RATE;
-      part = false; b.removeAttribute('aria-disabled'); b.textContent = 'Send my challenge';
+    f.addEventListener('submit', async ev => {
+      ev.preventDefault(); if (part || !valide()) return; if (!f.dataset.envoi) return $('[data-par=wa]', f).click();
+      const b = $('[type=submit]', f), dit = $('.retour-envoi', f); part = true; b.setAttribute('aria-disabled', 'true'); b.textContent = 'Sending…'; dit.textContent = '';
+      const ok = await envoyerDemande(f.dataset.envoi, { formulaire: d.code, type: `${d.colonne} : ${v('entreprise')}`, nom: `${v('prenom')} ${v('nom')}`, telephone: v('telephone'), email: v('email'), message: [v('lien') && /*fr*/`Site : ${v('lien')}`, v('message')].filter(Boolean).join('\n'), site: x('site').value });
+      if (ok) { f.reset(); garde.ecrire(id, null); majour(); }
+      dit.textContent = ok ? d.merci : RATE;
+      part = false; b.removeAttribute('aria-disabled'); b.textContent = d.bouton;
     });
-    const arriver = () => { if (defi.offsetParent && garde.lire('versDefi')) { garde.ecrire('versDefi', null); versDefi(); } };
-    addEventListener('hashchange', () => setTimeout(arriver)); setTimeout(arriver);
-  }
+  });
+  addEventListener('hashchange', () => setTimeout(arriver)); setTimeout(arriver);
 
   // Documents : un contact d'abord, le téléchargement ensuite. Déjà donné pendant cette visite : on ne le redemande pas.
   $$('dialog.document:not(.photos-ev)').forEach(boite => {
