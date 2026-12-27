@@ -100,6 +100,8 @@
   const ranger = () => $$('.avenir').forEach(avenir => {
     const zone = avenir.closest('main'), page = avenir.closest('[data-page]') || zone;
     $$('.passes .fiche', page).filter(f => f.dataset.fin >= jour && f.dataset.fin).reverse().forEach(f => avenir.append(f));
+    // Une formation publiée sans date est à venir : après celles qui ont une date
+    if (!$('.passes[data-replie]', page)) $$('.passes .fiche', page).filter(f => !f.dataset.fin).forEach(f => avenir.append(f));
     const vide = $('.vide', page), sessions = $('.sessions', page);
     if (vide) vide.hidden = avenir.children.length > 0;
     if (sessions) sessions.hidden = !avenir.children.length;
@@ -157,7 +159,7 @@
     const memeTexte = f.dataset.sig === empreinte(x); if (memeTexte && f.dataset.date === x.date && f.dataset.fin === (x.fin || x.date)) return;
     const legende = $('.legende', f), lien = $('.si-avenir a', f) || $('.legende > a', f), pastille = $('.affiche-date', f);
     Object.assign(f.dataset, { ev: x.ev, date: x.date, fin: x.fin || x.date });
-    const quand = $('p', legende); quand.replaceChildren(x.date ? Object.assign(el('time', dateLongue(x)), { dateTime: x.date }) : 'Date à préciser');
+    const quand = $('p', legende); quand.replaceChildren(x.date ? Object.assign(el('time', dateLongue(x)), { dateTime: x.date }) : formation(x) ? 'Dates à venir' : 'Date à préciser');
     if (pastille) { pastille.replaceChildren(); if (x.date) { const [an, mo, jo] = nombres(x.date), m = el('span'); m.append(NOMS_MOIS[mo - 1], el('br'), String(an)); pastille.append(el('b', jo), m); } }
     if (!memeTexte) {
       f.dataset.sig = empreinte(x); $('h3', f).textContent = x.titre; if ($('.affiche .illu', f)) illustrer($('.affiche', f), x);
@@ -230,6 +232,37 @@
     const img = new Image(); img.alt = ''; img.src = src; dessin.replaceWith(img);
   }, '300px');
   document.addEventListener('click', ev => { const b = ev.target.closest('.cal-photo'); if (b) b.setAttribute('aria-expanded', b.getAttribute('aria-expanded') !== 'true'); });
+  // Formateurs qui ont rempli leur fiche (Amine, 27 déc. 2026). Tout vient de l'extérieur : du texte seulement, jamais de HTML.
+  const pageFormateurs = () => $('.page-formateurs') || $('.adresse-formateurs');
+  // Une formation renvoie à la fiche de son formateur
+  const relierFormateurs = (gens, evs) => {
+    const bouton = $('.page-formateurs'), vers = pageFormateurs(); if (!vers) return;
+    if (bouton) bouton.hidden = !gens.length;
+    evs.forEach(x => (x.formateurs || []).map(s => gens.find(g => g.slug === s)).filter(Boolean).forEach(g => $$('[data-ev]').filter(l => l.dataset.ev === x.ev).forEach(l => {
+      const ou = $('.legende', l) || $('.cal-texte', l), deja = ou && $$('.vers-formateur a', ou).some(a => a.textContent === g.nom); if (!ou || deja) return;
+      const p = el('p', undefined, 'vers-formateur'), a = el('a', g.nom, 'lien'); a.href = `${vers.href.split('#')[0]}#${encodeURIComponent(g.slug)}`; p.append(a);
+      const meme = $$('p', ou).find(q => q.textContent === g.nom); if (meme) meme.replaceWith(p); else ou.append(p);
+    })));
+  };
+  const poserFiches = (zone, adresse, gens, evs) => {
+    const liste = $('.fiches-liste', zone), modele = $('template', zone).content.firstElementChild;
+    $('.fiches-vide', zone).hidden = gens.length > 0;
+    liste.replaceChildren(...gens.map((g, i) => {
+      const li = modele.cloneNode(true), portrait = $('.portrait', li), poser = (c, t) => { const n = $(c, li); if (t) n.textContent = t; else n.remove(); };
+      li.id = g.slug; li.dataset.photo = g.photo || ''; portrait.classList.add(`t${i % 4}`);
+      $('span', portrait).textContent = g.nom.split(/\s+/).map(m => m[0]).filter((_, k, l) => !k || k === l.length - 1).join('').toUpperCase();
+      poser('h2', g.nom); poser('.qui', g.metier); poser('.presente', g.presentation);
+      if (/^https:\/\/[^\s"<>]+$/.test(g.lien || '')) $('.ailleurs a', li).href = g.lien; else $('.ailleurs', li).remove();
+      const siennes = evs.filter(x => x.formateurs?.includes(g.slug) && (!x.date || (x.fin || x.date) >= jour)).sort((a, b) => (a.date || '9').localeCompare(b.date || '9')), ul = $('.ses-formations ul', li), une = ul.firstElementChild;
+      if (!siennes.length) $('.ses-formations', li).remove();
+      else ul.replaceChildren(...siennes.map(x => { const f = une.cloneNode(true); $('h4', f).textContent = x.titre; if (x.date) $('.quand', f).textContent = dateLongue(x); if (x.description) $('.quoi', f).textContent = x.description; else $('.quoi', f).remove(); inscription($('a', f), x); return f; }));
+      return li;
+    }));
+    aVue([...liste.children].filter(l => l.dataset.photo), async l => { const src = await imageVive(adresse, l.dataset.photo); if (!src) return; const img = new Image(); img.alt = ''; img.src = src; $('.portrait', l).replaceChildren(img); }, '400px');
+    // L'adresse d'une fiche s'ouvre dessus, même si les fiches arrivent après la page
+    const arriver = () => { let s = location.hash.slice(1); try { s = decodeURIComponent(s); } catch {} const l = [...liste.children].find(x => x.id === s); if (l) { l.scrollIntoView(); $('h2', l).focus({ preventScroll: true }); } };
+    addEventListener('hashchange', arriver); arriver();
+  };
   let agendaLu;
   const agendaVif = adresse => agendaLu ||= lireScript(adresse, 'photos=1').then(d => {
     // Événement reporté sans nouvelle date : le site ne montre pas l'ancienne (data-reporte, src/pages.mjs)
@@ -245,6 +278,7 @@
       ranger(); $$('.calendrier').forEach(c => accorderCalendrier(c, d.agenda)); $$('.vie-bande ul').forEach(u => accorderBande(adresse, u, d.agenda, d.evenements || {}));
     }
     if (d.evenements) poserImages(adresse, d.evenements);
+    relierFormateurs(d.formateurs || [], d.agenda || []);
     return d;
   });
 
@@ -624,6 +658,7 @@
     }).catch(() => {});
   });
   // Accueil : le calendrier seul, quand il approche de l'écran
+  $$('.fiches[data-envoi]').forEach(z => agendaVif(z.dataset.envoi).then(d => poserFiches(z, z.dataset.envoi, d.formateurs || [], d.agenda || [])).catch(() => {}));
   $$('.calendrier[data-envoi]').forEach(c => { const v = new IntersectionObserver(([x]) => { if (x.isIntersecting) { v.disconnect(); agendaVif(c.dataset.envoi).catch(() => {}); } }, { rootMargin: '600px' }); v.observe(c); });
 
   const vues = $$('[data-page]');

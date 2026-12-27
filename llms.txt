@@ -23,6 +23,7 @@ Le site existe en français, en anglais (https://aminesadz.github.io/djazairia/e
 - [Événements startups et IA à Alger](https://aminesadz.github.io/djazairia/evenements/) : PitchLab, hackathons, conférences et rencontres : l’agenda de DjazairIA à Alger Centre, pour les startups et celles et ceux que l’IA intéresse.
 - [Formations et ateliers à Alger](https://aminesadz.github.io/djazairia/formation/) : IA, entrepreneuriat, vente, publicité : les formations de DjazairIA à Alger Centre. Dites-nous ce qui vous intéresse pour recevoir les dates.
 - [L’équipe](https://aminesadz.github.io/djazairia/equipe/) : L’équipe de DjazairIA, l’incubateur dédié à l’IA à Alger : celles et ceux qui vous accompagnent et vous accueillent.
+- [Nos formateurs](https://aminesadz.github.io/djazairia/formateurs/) : Les formateurs de DjazairIA à Alger : qui ils sont, ce qu’ils enseignent et leurs formations à venir.
 - [Contact et adresse à Alger Centre](https://aminesadz.github.io/djazairia/contact/) : Visite, coworking, domiciliation, location de salle ou incubateur : écrivez à DjazairIA sur WhatsApp ou par email. 9 boulevard Zighout Youcef, Alger Centre.
 
 ## Articles
