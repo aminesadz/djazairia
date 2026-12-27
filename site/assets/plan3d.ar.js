@@ -7,7 +7,8 @@ window.plan3D = zone => {
   const C = { papier: '#ECEDE7', blanc: '#F8F9F5', foret: '#1F473E', nuit: '#143029', orange: '#F38F1E', menthe: '#3DDC97', bois: '#C98B52', siege: '#D9D2C3', rideau: '#6E1E2B', mer: '#2F86B5' };
   const MUR = 1.35, EP = .2, pieces = plan.pieces, X = Math.max(...pieces.map(p => p.x + p.l)), Z = Math.max(...pieces.map(p => p.z + p.p));
   // Accueil : l'immeuble posé sur le boulevard, avec le parking et le métro. Directions d'après la carte (data/acces.json) : la mer à l'est (z négatif), le parking au sud, côté mer (x positif, z négatif), le métro au nord-ouest, côté Sefar. Distances resserrées.
-  const QUARTIER = 'quartier' in zone.dataset, SOL = -4.6, LIEUX = QUARTIER ? { parking: { x: 16.4, z: -16.8, l: 8, p: 7.4, y: -1.2 }, metro: { x: -9.4, z: 14.2, l: 3.4, p: 5.4, y: -1.9 } } : {}, MER = QUARTIER ? { y: -5.1, z: -7.2 } : { y: -.95, z: 0 };
+  // SEUL : « ne montre pas le parking et métro, focus sur l'espace » (Amine, 27 déc. 2026, 23 h 34 UTC) : bloc « Notre espace », sans parking, ni métro, ni trajets, vue plus proche.
+  const SEUL = 'seul' in zone.dataset, QUARTIER = 'quartier' in zone.dataset, SOL = -4.6, LIEUX = QUARTIER ? { parking: { x: 16.4, z: -16.8, l: 8, p: 7.4, y: -1.2 }, metro: { x: -9.4, z: 14.2, l: 3.4, p: 5.4, y: -1.9 } } : {}, MER = QUARTIER ? { y: -5.1, z: -7.2 } : { y: -.95, z: 0 };
 
   const rendu = new T.WebGLRenderer({ antialias: true, alpha: true });
   rendu.setPixelRatio(Math.min(devicePixelRatio, innerWidth < 760 ? 1.75 : 2));
@@ -442,8 +443,8 @@ window.plan3D = zone => {
     for (const [id, u, v] of orateurs) { const p = pieces.find(q => q.id === id), z = id === 'sefar' ? p.z + .95 : p.z + p.p * v; ajouter({ x: p.x + p.l * u, z, role: 'presente', piece: p, ...(id === (nom === 'reunion' || nom === 'hackathon' ? 'sefar' : 'emir') && { allure: orateur }) }); obstacles.push([p.x + p.l * u, z, .6]); }
     const salle = SCENES[nom]; SCENES_PRISES.clear(); if (salle) SCENES_PRISES.add(salle); defileEnCours = nom === 'defile'; tourAsc = 0; etape = 3; ASC.y = ASC.bas;
     for (const o of m.equipe) { const g = { piece: dedans(o.x, o.z), role: 'filme', ...o }; ajouter(g); obstacles.push([o.x, o.z, .45]); if (o.role === 'filme') { const vrai = gens[gens.length - 1]; Object.defineProperty(vrai, 'x', { get: () => o.x }); } }
-    if (acces) acces.visible = nom !== 'hackathon';
-    if (nom !== 'hackathon') TRAJETS.forEach((t, route) => { for (let i = 0; i < 4; i++) { ajouter({ x: 0, z: 0, role: 'passant', route, depart: longueurs[route] * i / 2, v: .7 + i * .06 }); passer(gens[gens.length - 1]); } });
+    if (acces) acces.visible = !SEUL && nom !== 'hackathon';
+    if (!SEUL && nom !== 'hackathon') TRAJETS.forEach((t, route) => { for (let i = 0; i < 4; i++) { ajouter({ x: 0, z: 0, role: 'passant', route, depart: longueurs[route] * i / 2, v: .7 + i * .06 }); passer(gens[gens.length - 1]); } });
     if (nom === 'defile') for (let i = 0; i < MANNEQUINS; i++) { ajouter({ x: 0, z: 0, role: 'defile', rang: i, allure: ORATEUR + 1 + i % TENUES }); defiler(gens[gens.length - 1]); }
     for (const [x, z, dx, dz] of m.sieges) { const q = dedans(x, z); if (nom === 'hackathon' && q?.disposition !== 'bureau' || hasard() < (q?.disposition === 'bureau' ? .5 : q?.id === salle ? .97 : .68)) ajouter({ x: x + dx * .04, z: z + dz * .04, dx, dz, role: 'assis' }); obstacles.push([x, z, .34]); }
     for (const p of pieces) {
@@ -462,13 +463,13 @@ window.plan3D = zone => {
   };
 
   // Caméra : elle vise tout l'espace ou une pièce
-  let tour = QUARTIER && !calme, serre = false; // serre : tout l'espace, sans le quartier
+  let tour = QUARTIER && !calme, serre = SEUL; // serre : tout l'espace, sans le quartier
   const vue = { x: 0, z: 0, d: 40, a: 0, h: 0 }; let but = { ...vue }, choix = '', scenique = '', zoom = 1, base, attente = 0, L = 1, H = 1;
   const angle = () => L > H * 1.1 ? -1.12 : -.3; // écran large : l'espace s'étire dans la largeur
   const cadrer = () => {
-    const p = scenique === 'defile' ? CADRE : pieces.find(q => q.id === choix) || LIEUX[choix], large = L > H * 1.1, demi = p ? Math.max(p.l, p.p) * (LIEUX[choix] ? 1.15 : .78) : QUARTIER ? (serre ? (large ? 18.4 : 14.6) : large ? 23.2 : 20) : Math.hypot(X, Z) / 2 * (large ? 1.04 : .9);
+    const p = scenique === 'defile' ? CADRE : pieces.find(q => q.id === choix) || LIEUX[choix], large = L > H * 1.1, demi = p ? Math.max(p.l, p.p) * (LIEUX[choix] ? 1.15 : .78) : QUARTIER ? (serre ? (SEUL ? (large ? 13.4 : 12) : large ? 18.4 : 14.6) : large ? 23.2 : 20) : Math.hypot(X, Z) / 2 * (large ? 1.04 : .9);
     const tan = Math.tan(camera.fov * Math.PI / 360), d = Math.max(demi / (tan * camera.aspect), demi * .82 / tan);
-    but.x = p ? p.x + p.l / 2 : X / 2; but.z = p ? p.z + p.p / 2 : Z / 2 + (L > H * 1.1 ? -.5 : .8); if (!p && QUARTIER) { but.x = serre ? large ? 9.4 : 8.2 : large ? 2.8 : 6.8; but.z = serre ? large ? 13.6 : 13.4 : large ? 7 : 5.6; } but.d = d / zoom; base = { x: but.x, z: but.z, d };
+    but.x = p ? p.x + p.l / 2 : X / 2; but.z = p ? p.z + p.p / 2 : Z / 2 + (L > H * 1.1 ? -.5 : .8); if (!p && QUARTIER) { but.x = SEUL ? X / 2 : serre ? large ? 9.4 : 8.2 : large ? 2.8 : 6.8; but.z = SEUL ? Z / 2 : serre ? large ? 13.6 : 13.4 : large ? 7 : 5.6; } but.d = d / zoom; base = { x: but.x, z: but.z, d };
   };
   const etiquettes = [...scene3d.querySelectorAll('.plan-nom')], v3 = new T.Vector3();
   const peindre = () => {
@@ -491,11 +492,11 @@ window.plan3D = zone => {
   const boutons = [...zone.querySelectorAll('[data-ambiance]')]; let passe = 0;
   const jouer = a => { const avant = scenique; ambiance(a); if (SCENES[a] || avant || serre || a === 'hackathon') choisir(a === 'tournage' ? SCENES[a] : '', SCENES[a] ? a : ''); };
   // Parcours d'Amine (27 déc. 2026, 1 h 40 UTC) : plan large avec le parking et le métro, tout l'espace, les salles une par une, puis le hackathon vu dans tout l'espace. Chaque plan : durée en secondes, sujet. Le défilé et le tournage ont déjà leur cadrage.
-  const PRISES = { reception: [[3.5, 'quartier'], [4, 'espace'], [5, 'emir']], exposition: [[4.5, 'djazairia'], [5, 'casbah']], reunion: [[4.5, 'zighoud'], [5, 'sefar']], hackathon: [[10, 'espace']], defile: [[12]], tournage: [[8]] };
+  const PRISES = { reception: [...(SEUL ? [] : [[3.5, 'quartier']]), [4, 'espace'], [5, 'emir']], exposition: [[4.5, 'djazairia'], [5, 'casbah']], reunion: [[4.5, 'zighoud'], [5, 'sefar']], hackathon: [[10, 'espace']], defile: [[12]], tournage: [[8]] };
   const approcher = nom => {
     let t = passe, k = 0; const l = PRISES[nom]; while (k < l.length - 1 && t >= l[k][0]) t -= l[k++][0];
     const [duree, sujet] = l[k], part = t / duree; if (!sujet) return; scene3d.dataset.prise = sujet;
-    if (sujet === 'quartier' || sujet === 'espace') { serre = sujet === 'espace'; zoom = serre ? 1 + .08 * part : 1; cadrer(); }
+    if (sujet === 'quartier' || sujet === 'espace') { serre = SEUL || sujet === 'espace'; zoom = serre ? 1 + .08 * part : 1; cadrer(); }
     else {
       const p = pieces.find(q => q.id === sujet), tan = Math.tan(camera.fov * Math.PI / 360), demi = Math.max(p.l, p.p) * (1.12 - .3 * part);
       but.x = p.x + p.l / 2; but.z = p.z + p.p / 2; but.d = Math.max(demi / (tan * camera.aspect), demi * .82 / tan); zoom = base.d / but.d;
@@ -513,7 +514,7 @@ window.plan3D = zone => {
   const relancer = () => { if (!minuteur) { avant = performance.now(); vivre(); } };
   new IntersectionObserver(l => { visible = l[l.length - 1].isIntersecting; relancer(); }).observe(scene3d); document.addEventListener('visibilitychange', relancer);
   const choisir = (id, scene = '') => {
-    if (scene || scenique) { but.a = scene ? -.5 : angle(); but.h = scene === 'defile' ? 1.06 : .82; } scenique = scene; choix = id; serre = !id && !scene && zone.querySelector('[data-ambiance=hackathon]')?.getAttribute('aria-pressed') === 'true'; zoom = 1; scene3d.dataset.zoom = 1; cadrer();
+    if (scene || scenique) { but.a = scene ? -.5 : angle(); but.h = scene === 'defile' ? 1.06 : .82; } scenique = scene; choix = id; serre = !id && !scene && (SEUL || zone.querySelector('[data-ambiance=hackathon]')?.getAttribute('aria-pressed') === 'true'); zoom = 1; scene3d.dataset.zoom = 1; cadrer();
     zone.querySelectorAll('[data-piece]').forEach(x => { if (x.matches('button')) x.setAttribute('aria-pressed', x.dataset.piece === id); });
     zone.querySelectorAll('[data-fiche]').forEach(x => x.hidden = x.dataset.fiche !== id); dessiner();
     const nom = id && zone.querySelector(`[data-fiche="${id}"] [data-salle]`)?.dataset.salle; if (nom && !scene) document.dispatchEvent(new CustomEvent('salle-vue', { detail: nom }));
