@@ -28,6 +28,7 @@ Le site existe en français, en anglais (https://djazairia.com/en/) et en arabe 
 ## Articles
 
 - [KILN 2026 : le hackathon IA et deep tech à Alger](https://djazairia.com/articles/kiln/) : Trois pays, cinq domaines, un bootcamp en ligne et une finale à Alger : ce qu’est KILN 2026, et le rôle de DjazairIA.
+- [A3da El Najda7 : le jeu pour créer son entreprise](https://djazairia.com/articles/jeu/) : Un jeu d’action gratuit, à Alger : créez votre entreprise, papier par papier. Comment jouer, et les vraies étapes derrière.
 - [Louer une salle de formation à Alger : 7 questions](https://djazairia.com/articles/salle/) : Accès, métro, Wi-Fi, lumière, capacité : les sept questions à poser avant de louer une salle de formation à Alger, et pourquoi choisir Alger Centre.
 - [Créer son entreprise en Algérie depuis la France ou le Canada](https://djazairia.com/articles/procuration/) : Vous vivez à l’étranger et voulez créer votre entreprise en Algérie ? La procuration au consulat, ce qu’elle doit contenir, et ce que nous faisons pour vous.
 - [1 % innovation : que faire avant le 31 janvier ?](https://djazairia.com/innovation/janvier/) : Grandes entreprises : ce que vous gagnez si vous investissez votre 1 % innovation, ce que vous perdez si vous ne faites rien, et six actions avant le 31 janvier 2027.
