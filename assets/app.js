@@ -2,6 +2,9 @@
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const garde = { lire: c => { try { return sessionStorage.getItem(c) } catch { return null } }, ecrire: (c, v) => { try { v === null ? sessionStorage.removeItem(c) : sessionStorage.setItem(c, v) } catch {} } };
 
+  // Les salles ont quitté /coworking/ (29 déc. 2026) : les anciens liens vers une salle suivent
+  if (/\/coworking\/$/.test(location.pathname) && /^#(salles|tout-l-espace|plan|audiovisuel|reserver)$/.test(location.hash)) location.replace(location.pathname.replace('/coworking/', '/location-salles/') + location.hash);
+
   // Mesure des visites : rien n'est demandé à Google avant l'accord. Le choix reste six mois, puis la question revient.
   const cookies = $('.cookies');
   if (cookies) {
@@ -396,6 +399,8 @@
   $$('.film-boucle video').forEach(montage => {
     const cadre = montage.parentElement, bouton = $('.pause', cadre), petit = matchMedia('(max-width:760px)');
     let voulu = !matchMedia('(prefers-reduced-motion:reduce)').matches && !navigator.connection?.saveData, vu = false;
+    // Accueil : sur téléphone, la photo de la baie est déjà sous le film, l'affiche ne sert à rien et retarderait la photo
+    if (montage.dataset.affiche && !petit.matches) montage.poster = montage.dataset.affiche;
     const regler = () => {
       if (voulu && vu && !montage.src) montage.src = petit.matches ? montage.dataset.mobile : montage.dataset.large;
       if (voulu && vu) montage.play().catch(() => { voulu = false; etat(); }); else montage.pause();
@@ -405,7 +410,9 @@
     montage.addEventListener('playing', () => cadre.classList.add('joue'));
     bouton.addEventListener('click', () => { voulu = !voulu; regler(); });
     const partir = () => { bouton.hidden = false; new IntersectionObserver(([x]) => { vu = x.isIntersecting; regler(); }).observe(cadre); };
-    if (document.readyState === 'complete') partir(); else addEventListener('load', partir);
+    // Le film de l'accueil laisse deux secondes à la photo : le téléphone finit d'abord la page
+    const apres = () => montage.dataset.affiche && petit.matches ? setTimeout(partir, 2000) : partir();
+    if (document.readyState === 'complete') apres(); else addEventListener('load', apres);
   });
 
   // Visite en vidéo : un grand bouton pour lancer, une liste pour aller droit à une salle
@@ -757,7 +764,7 @@
   if (vues.length > 1) {
     const ANCRES = { location: 'tout-l-espace', audiovisuel: 'audiovisuel', 'tout-l-espace': 'tout-l-espace', salles: 'salles', reserver: 'reserver' };
     const montrer = (ev) => {
-      const h = location.hash.slice(1), ancre = ANCRES[h], id = ancre ? 'coworking' : h; if (id === 'contenu') return;
+      const h = location.hash.slice(1), ancre = ANCRES[h], id = ancre ? 'louer' : h; if (id === 'contenu') return;
       const v = vues.find(x => x.dataset.page === id) || vues[0];
       vues.forEach(x => x.hidden = x !== v);
       $$('header a, footer a').forEach(a => a.getAttribute('href') === `#${v.dataset.page}` ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
