@@ -581,5 +581,5 @@ window.plan3D = zone => {
   const taille = () => { L = scene3d.clientWidth; H = scene3d.clientHeight; if (!L || !H) return; rendu.setSize(L, H, false); camera.aspect = L / H; camera.updateProjectionMatrix(); cadrer(); dessiner(); };
   scene3d.prepend(toile); taille(); scene3d.dataset.zoom = 1; Object.assign(but, { a: angle(), h: .82 }); Object.assign(vue, but);
   if (!calme) { vue.a -= .5; vue.d *= 1.18; }
-  zone.querySelector('[data-geste=pause]').setAttribute('aria-pressed', arret); ambiance('reception'); zone.classList.add('pret'); new ResizeObserver(taille).observe(scene3d);
+  zone.querySelector('[data-geste=pause]').setAttribute('aria-pressed', arret); jouer(boutons[0].dataset.ambiance); zone.classList.add('pret'); new ResizeObserver(taille).observe(scene3d);
 };
