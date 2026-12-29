@@ -470,6 +470,10 @@ article .kiln-partenaires,.article .kiln-partenaires{border:0;background:#14110f
 /* Page Coworking : rencontres (29 déc. 2026) */
 .croisees{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,2vw,28px);margin-top:clamp(28px,4vw,48px)}.croisees .ref{margin:0}.croisees .ref figcaption{padding:10px 0 0;font-size:16px}@media(max-width:760px){.croisees{grid-template-columns:minmax(0,1fr)}}
 .entre+h3{margin:36px 0 14px}
+
+/* Logos des partenaires : lien vers leur site (Amine, 29 déc. 2026) */
+.preuve li>a:hover img,.vers-site:hover img{opacity:.7}a.vers-site{display:block;height:100%}.kiln-partenaires a.vers-site{display:flex;justify-content:center;height:auto}.logos li>a.vers-site,.confiance li>a.vers-site{position:absolute;inset:0}
+.article .ref img[src*="kiln-asc"]{object-position:50% 88%}
 /*langues*/
 .langues{margin-left:4px}header .langues button{display:flex;align-items:center;justify-content:center;gap:7px;min-width:44px;min-height:44px;margin:0;padding:0 6px;font:700 16px var(--texte);color:var(--nuit);pointer-events:auto}header .langues button::after{display:block}
 header .langues ul{position:absolute;left:auto;right:0;top:100%;min-width:150px;padding:8px 0;background:var(--papier);border:2px solid var(--foret);visibility:hidden;opacity:0}header .langues.ouvert ul{visibility:visible;opacity:1}@media(hover:hover){header .langues:hover ul{visibility:visible;opacity:1}}header .langues li a{display:flex;align-items:center;font:500 17px var(--texte);letter-spacing:0;padding:0 18px;min-height:46px;text-decoration:none}header .langues [aria-current]{font-weight:700;background:var(--trame);box-shadow:inset 5px 0 var(--orange);text-decoration:none}
