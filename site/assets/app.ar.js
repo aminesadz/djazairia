@@ -308,7 +308,7 @@ const nomSalle = (n => x => n[x] || x)({"Tout l’espace":"الفضاء بالك
       inscription($('a', l), x); return l;
     });
     lis.forEach(l => l.remove()); ul.prepend(...cartes);
-    ul.closest('.a-venir').hidden = !futurs.length;
+    ul.closest('.a-venir').hidden = !ul.children.length;
   };
   $$('.prochains').forEach(ul => { $$('.datee', ul).filter(l => l.dataset.fin < jour).forEach(l => l.remove()); ul.closest('.a-venir').hidden = !ul.children.length; });
   let agendaLu;
