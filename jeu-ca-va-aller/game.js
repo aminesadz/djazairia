@@ -19,9 +19,10 @@ async function dress(i) { save.skin = i; keep(); wear(i); await Promise.all(JACK
 function icon(c, n) { n = typeof n === 'string' ? n : c.dataset.i; const s = SPR[n], k = 96 / Math.max(s[2], s[3]); c.width = c.height = 96; c.getContext('2d').drawImage(IM[n], (96 - s[2] * k) / 2, (96 - s[3] * k) / 2, s[2] * k, s[3] * k); return c; }
 
 // ---------- Caméra : P(x, y, z) donne [écran x, écran y, échelle en px par mètre]
-let S0, F, HY, CH; const D = 6, FAR = 84; let camX = 0, camY = 0, bend = 0, rz;
+let S0, F, HY, CH; const D = 6; let FAR = 84; let camX = 0, camY = 0, bend = 0, rz;
+let sharp = 1, slowT = 0, slowN = 0; // téléphone lent : on baisse la finesse de l'image, pas la vitesse
 function resize() {
-  const d = Math.min(window.devicePixelRatio || 1, 2), w = innerWidth, h = innerHeight; cv.width = w * d; cv.height = h * d; VH = Math.max(500, 440 * h / w); VW = VH * w / h; S = h * d / VH;
+  const d = Math.max(.75, Math.min(window.devicePixelRatio || 1, 2) * sharp), w = innerWidth, h = innerHeight; cv.width = w * d; cv.height = h * d; VH = Math.max(500, 440 * h / w); VW = VH * w / h; S = h * d / VH;
   const tall = h > w; S0 = tall ? Math.min(VW / 7, VH * .1) : VH * .115; F = S0 * D; HY = VH * (tall ? .33 : .3); CH = (VH * (tall ? .765 : .84) - HY) / S0; if (ready) { clearTimeout(rz); rz = setTimeout(raster, 120); }
 }
 addEventListener('resize', resize); resize();
@@ -40,9 +41,10 @@ addEventListener('keydown', e => {
 cv.addEventListener('pointerdown', e => { Snd.init(); cv.focus({ preventScroll: true }); sw = { id: e.pointerId, x: e.clientX, y: e.clientY, used: false }; });
 addEventListener('pointermove', e => {
   if (!sw || e.pointerId !== sw.id || G.state !== 'run') return; const x = e.clientX - sw.x, y = e.clientY - sw.y, m = Math.max(Math.abs(x), Math.abs(y)); if (m < 26) return;
-  act[Math.abs(x) > Math.abs(y) ? (x < 0 ? 'left' : 'right') : (y < 0 ? 'up' : 'down')](); sw.x = e.clientX; sw.y = e.clientY; sw.used = true; tap = -1;
+  // un geste = une action ; on peut enchaîner une autre direction sans lever le doigt
+  const a = Math.abs(x) > Math.abs(y) ? (x < 0 ? 'left' : 'right') : (y < 0 ? 'up' : 'down'); sw.x = e.clientX; sw.y = e.clientY; if (a === sw.last) return; sw.last = a; act[a](); sw.used = true; tap = -1;
 });
-addEventListener('pointerup', e => { if (!sw || e.pointerId !== sw.id) return; if (!sw.used && G.state === 'run') { if (T - tap < .32) { tap = -1; call(); } else tap = T; } sw = null; });
+addEventListener('pointerup', e => { if (Snd.ac) Snd.init(); if (!sw || e.pointerId !== sw.id) return; if (!sw.used && G.state === 'run') { if (T - tap < .32) { tap = -1; call(); } else tap = T; } sw = null; });
 addEventListener('pointercancel', () => { sw = null; });
 $('title').addEventListener('click', e => { if (ready && !e.target.closest('button,claude-share')) start(); });
 $('call').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); Snd.init(); call(); }); $('call').addEventListener('click', e => { if (e.detail === 0) call(); });
@@ -50,8 +52,8 @@ addEventListener('blur', () => G.state === 'run' && pause());
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (G.state === 'run') pause(); Snd.ac?.suspend(); } else Snd.ac?.resume(); });
 document.addEventListener('contextmenu', e => { if (!typing(e)) e.preventDefault(); });
 
-function did(a) { const h = Road.hints?.[0]; if (h && h.near && (h.a === a)) { Road.hints.shift(); G.slow = 1; } }
-function move(k) { const l = G.lane + k; if (l < 0 || l > 2) { G.x += k * .25; return; } G.from = G.lane; G.lane = l; G.moveT = 0; Snd.fx('lane'); did('side'); }
+function did(a) { const h = Road.hints?.[0]; if (h && h.near && (h.a === a)) { Road.hints.shift(); G.slow = 1; if (!Road.hints.length) { Road.hints = null; save.tuto = true; keep(); } } }
+function move(k) { const l = G.lane + k; if (l < 0 || l > 2) { G.x += k * .25; return did('side'); } G.from = G.lane; G.lane = l; G.moveT = 0; Snd.fx('lane'); did('side'); }
 function jump() { if (G.y <= G.gr + .05) { G.vy = G.boots > 0 ? 16.6 : 12.9; G.roll = 0; G.air = true; Snd.fx('jump'); did('up'); } else G.want = .16; }
 function roll() { if (G.y > G.gr + .05) G.vy = -22; G.roll = .72; Snd.fx('roll'); did('down'); }
 const open = () => G.ev && !G.ev.done; // un imprévu attend sa solution : l'appel est offert
@@ -123,7 +125,7 @@ function update(dt) {
   if (G.state === 'ask') { G.askT -= dt; $('left') && ($('left').firstElementChild.style.width = Math.max(0, G.askT / 5 * 100) + '%'); if (G.askT <= 0) end(); return; }
   if (G.state === 'crash') { G.crT += dt; G.y = Math.max(G.gr, G.y - 9 * dt); if (G.crT > 1) (G.calls > 0 || open()) && G.asks < 3 ? ask() : end(); return; }
   // tutoriel : le temps ralentit jusqu'au bon geste
-  const h = Road.hints?.[0]; if (h) { if (G.d > h.w - 13) h.near = true; if (h.near) { G.slow = .16; if (G.d > h.w + 1) { Road.hints.shift(); G.slow = 1; } } if (!Road.hints.length) { Road.hints = null; save.tuto = true; keep(); } } else G.slow = G.help?.t > 0 && G.help.t < 1.5 ? .72 : 1;
+  const h = Road.hints?.[0]; if (h) { if (G.d > h.w - 13 && !h.near) { h.near = true; if (h.a === 'side' && G.lane !== 1) did('side'); } if (h.near) { G.slow = .16; if (G.d > h.w + 1) { Road.hints.shift(); G.slow = 1; } } if (Road.hints && !Road.hints.length) { Road.hints = null; save.tuto = true; keep(); } } else G.slow = G.help?.t > 0 && G.help.t < 1.5 ? .72 : 1;
   G.spd += (G.slow - G.spd) * Math.min(1, dt * 14); dt *= G.spd;
   G.time += dt; G.v += (baseSpeed() - G.v) * Math.min(1, dt * 1.6); G.d += G.v * dt; G.ph += dt * (7.5 + G.v * .32); G.inv -= dt; G.stress = Math.max(0, G.stress - dt * 9); Snd.rate = 1.04 - Math.min(.2, G.d / 9000);
   for (const k of ['boots', 'magnet', 'x2']) G[k] = Math.max(0, G[k] - dt); if (G.halo > 0) { G.haloT += dt; if ((G.halo -= dt) <= 0) { G.halo = 0; G.haloEnd = .01; Snd.mode = G.ev ? 'event' : 'play'; } } if (G.haloEnd && (G.haloEnd += dt) > .6) G.haloEnd = 0;
@@ -190,7 +192,7 @@ function box(g, b, a, e) {
   const L = P(x - w, h0, a), R = P(x + w, h0, a), R1 = P(x + w, h1, e), L1 = P(x - w, h1, e); quad(g, L, R, R1, L1, fog(b.ramp && a + G.d < b.a + 4 ? C('#ee9440') : c, z)); if (b.ramp && a + G.d < b.a + 4 && z < 50) for (const q of [.25, .75]) { const m = a + (e - a) * q, y = hh(m); seg(g, P(x - w, y, m), P(x + w, y, m), lw * .9); } if (z < 60) { seg(g, L, L1, lw); seg(g, R, R1, lw); }
   if (Math.abs(a + G.d - b.a) < .01 || a <= NR + .01) if (!b.ramp && a > NR + .1) { const A = P(x - w, 0, a), B = P(x + w, 0, a), H = BH; quad(g, A, B, P(x + w, H, a), P(x - w, H, a), fog(c, z)); quad(g, P(x - w, H - .55, a), P(x + w, H - .55, a), P(x + w, H - .2, a), P(x - w, H - .2, a), fog(C('#1fd1c1'), z)); const p = P(x, 0, a), s = p[2]; if (z < 55) { g.fillStyle = fog(C('#22306b'), z); g.strokeStyle = INK; g.lineWidth = lw; for (const o of [-.48, .48]) { g.beginPath(); g.moveTo(p[0] + (o - .27) * s, p[1] - .5 * s); g.lineTo(p[0] + (o - .27) * s, p[1] - 1.1 * s); g.arc(p[0] + o * s, p[1] - 1.1 * s, .27 * s, Math.PI, 0); g.lineTo(p[0] + (o + .27) * s, p[1] - .5 * s); g.closePath(); g.fill(); g.stroke(); } g.strokeRect(A[0], p[1] - H * s, B[0] - A[0], H * s); } }
 }
-function sprite(g, n, x, y, z, u = 1, a = 0, sx = 1) { const p = P(x, y, z), s = p[2] / 50 * u; g.save(); g.globalAlpha = clamp((FAR - z) / 14, 0, 1) * (Math.abs(x) < 3.6 && n !== 'porte' && n !== 'board1' ? clamp((z + 1.9) / 1.3, 0, 1) : 1); g.translate(p[0], p[1]); if (a) g.rotate(a); g.scale(s * sx, s); put(g, n); g.restore(); }
+function sprite(g, n, x, y, z, u = 1, a = 0, sx = 1) { if (z < NR) return; const p = P(x, y, z), s = p[2] / 50 * u; g.save(); g.globalAlpha = clamp((FAR - z) / 14, 0, 1) * (Math.abs(x) < 3.6 && n !== 'porte' && n !== 'board1' ? clamp((z + 1.9) / 1.3, 0, 1) : 1); g.translate(p[0], p[1]); if (a) g.rotate(a); g.scale(s * sx, s); put(g, n); g.restore(); }
 // Le panneau au-dessus de la voiture : ce qui ne va pas, puis réglé en turquoise
 function sign(g, id, x, z, ok) {
   if (z < .5 || z > FAR - 6) return; const p = P(x, 3.05 + (calm ? 0 : Math.sin(T * 5) * .08), z), r = p[2] * .72, lw = r * .12;
@@ -202,7 +204,7 @@ function world(g) {
   sky(g); const k0 = Math.floor((G.d + NR) / ST), k1 = Math.floor((G.d + FAR) / ST), R = Road, by = {}, put1 = (w, f) => (by[Math.floor(w / ST)] ??= []).push(f);
   if (G.state !== 'title') {
     for (const c of R.coins) put1(c.w, () => sprite(g, 'piece', c.mx ?? LX(c.lane), c.y + .65, c.w - G.d, 1.25, 0, calm ? 1 : Math.cos(T * 4 + c.w * .5) * .75 + (Math.cos(T * 4 + c.w * .5) < 0 ? -.2 : .2)));
-    for (const q of R.items) put1(q.w, () => { const y = 1.05 + Math.sin(T * 4) * .12, p = P(LX(q.lane), y, q.w - G.d), r = p[2] * .62; if (q.k !== 'tel') { g.fillStyle = '#fff6e6'; g.strokeStyle = INK; g.lineWidth = r * .12; g.beginPath(); g.arc(p[0], p[1], r, 0, 7); g.fill(); g.stroke(); } sprite(g, q.k, LX(q.lane), y, q.w - G.d, q.k === 'tel' ? 1.2 : .62); });
+    for (const q of R.items) if (q.w - G.d > NR) put1(q.w, () => { const y = 1.05 + Math.sin(T * 4) * .12, p = P(LX(q.lane), y, q.w - G.d), r = p[2] * .62; if (q.k !== 'tel') { g.fillStyle = '#fff6e6'; g.strokeStyle = INK; g.lineWidth = r * .12; g.beginPath(); g.arc(p[0], p[1], r, 0, 7); g.fill(); g.stroke(); } sprite(g, q.k, LX(q.lane), y, q.w - G.d, q.k === 'tel' ? 1.2 : .62); });
     for (const o of R.obs) { const z = o.move ? (o.w - G.d) * 1.45 : o.w - G.d; if (z > FAR || z < NR) continue; put1(z + G.d, () => { const f = o.fly || 0; sprite(g, o.k, LX(o.lane) + f * (o.fx || 0), f ? f * 9 - f * f * 6 : o.move ? Math.abs(Math.sin(T * 9 + o.w)) * .1 : 0, z + f * 12, o.move ? .98 : 1, f * 5 + (o.move ? Math.sin(T * 9 + o.w) * .05 : 0)); if (o.hero) sign(g, o.ev.id, LX(o.lane), z, 0); }); }
     const H = G.help; if (H) { const z = H.w - G.d, tz = (H.tw ?? H.w + 2.4) - G.d + (1 - clamp(H.t / .7, 0, 1)) ** 2 * 45; if (tz < FAR) put1(tz + G.d, () => { sprite(g, 'depan', H.tx ??= H.x + (H.x > .1 ? -1.9 : 1.9), 0, tz, 1.15); const p = P(H.tx, 2.95, tz); if (!calm && (T * 6 | 0) % 2 && tz > 0) { g.fillStyle = '#ffd27a'; g.globalAlpha = .5; g.beginPath(); g.arc(p[0], p[1], p[2] * .55, 0, 7); g.fill(); g.globalAlpha = 1; } }); if (z > NR && z < FAR) put1(z + G.d, () => { sprite(g, H.fix && H.id !== 'panne' ? 'a_ok' : 'a_' + H.id, H.x, 0, z, 1.08); if (z > 1) sign(g, H.id, H.x, z, H.fix); }); }
     if (G.mine) put1(G.mine.z + G.d, () => sprite(g, 'mine', G.mine.x, Math.abs(Math.sin(T * 7)) * .35, G.mine.z, .9, Math.sin(T * 7) * .12));
@@ -297,4 +299,5 @@ function title() { $('purse').textContent = save.tiles; $('best').textContent = 
 function muteLabel() { document.querySelectorAll('.mute').forEach(b => { b.textContent = 'Son : ' + (Snd.on ? 'oui' : 'non'); b.onclick = () => { Snd.init(); Snd.set(!Snd.on); store.set('cva-son', Snd.on); muteLabel(); }; }); }
 Snd.on = store.get('cva-son', true); muteLabel(); title(); $('play').onclick = start; $('btnBoard').onclick = () => board(); $('btnShop').onclick = () => ready && shop(toTitle);
 $('btnInfo').onclick = () => panel(`<h2>À propos</h2><ul><li>Démo du niveau 1. Aucun sponsor n’a donné son accord à ce jour.</li><li>« Allô Ouf » est une assistance inventée pour le jeu.</li><li>Le jeu explique des idées générales. Il ne promet aucune garantie ni aucun remboursement. Seul un contrat dit ce qui est couvert.</li><li>Dessins, musique, textes et code sont originaux. Ils ont été faits avec l’IA (Claude), à partir d’une idée humaine.</li></ul><div class="acts"><button class="go" id="ok">Retour</button></div>`, 'ok', toTitle);
-let last = 0; function frame(t) { const dt = Math.min(.034, (t - last) / 1000 || 0); last = t; if (!window.manual) { update(dt); render(); } requestAnimationFrame(frame); } requestAnimationFrame(frame);
+let last = 0; function frame(t) { requestAnimationFrame(frame); const raw = (t - last) / 1000 || 0, dt = Math.min(.05, raw); last = t;
+  if (G.state === 'run' && raw < .3) { slowT += raw; if (++slowN === 60) { if (slowT / 60 > .024 && sharp > .4) { sharp *= .72; if (sharp < .6) FAR = 58; resize(); } slowT = slowN = 0; } } if (!window.manual) { const n = dt > .025 ? 2 : 1; for (let i = 0; i < n; i++) update(dt / n); render(); } } requestAnimationFrame(frame);
