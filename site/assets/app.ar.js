@@ -22,9 +22,13 @@ const nomSalle = (n => x => n[x] || x)({"Tout l’espace":"الفضاء بالك
       const poser = () => { if (scrollY < 300) return; removeEventListener('scroll', poser); if (!lire()) cookies.hidden = false; };
       addEventListener('scroll', poser, { passive: true }); poser();
     }
+    // Un formulaire commencé garde le bandeau caché tant qu'il est à l'écran : sinon il revient sous le doigt au moment d'envoyer
+    let encours = null; const cacher = oui => document.body.classList.toggle('saisie', oui);
+    document.addEventListener('focusin', ev => { if (ev.target.matches('input,textarea,select') && ev.target.form) { encours = ev.target.form; cacher(true); } });
+    addEventListener('scroll', () => { if (!encours) return; const r = encours.getBoundingClientRect(); if (!encours.isConnected || r.bottom < 0 || r.top > innerHeight) { encours = null; cacher(false); } }, { passive: true });
     document.addEventListener('click', ev => {
       const c = ev.target.closest('[data-mesure]')?.dataset.mesure; if (!c) return;
-      if (c === 'choix') { cookies.hidden = false; $('button', cookies).focus(); return; }
+      if (c === 'choix') { encours = null; cacher(false); cookies.hidden = false; $('button', cookies).focus(); return; }
       try { localStorage.setItem('mesure', `${c}|${Date.now()}`) } catch {}
       cookies.hidden = true;
       if (c === 'oui') return lancer();

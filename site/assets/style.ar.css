@@ -460,7 +460,7 @@ article .kiln-partenaires,.article .kiln-partenaires{border:0;background:#14110f
 
 
 .cookies{position:fixed;z-index:5;right:clamp(14px,2vw,28px);bottom:calc(clamp(14px,2vw,28px) + env(safe-area-inset-bottom,0px));width:min(430px,calc(100vw - 28px));padding:16px 18px;background:var(--papier);color:var(--nuit);border:2px solid var(--nuit);box-shadow:0 3px 14px rgb(18 44 38/.25)}.cookies[hidden]{display:none}.cookies p{margin:0;font-size:16px;line-height:1.4}.cookies a{color:inherit}.cookies div{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.cookies .bouton{min-height:44px;padding:8px 12px;justify-content:center}
-@media(max-width:760px){.cookies{bottom:calc(74px + env(safe-area-inset-bottom,0px));padding:12px 14px}.cookies p{font-size:15px}}body:has(form :is(input,textarea,select):focus) .cookies,body:has(#menu.ouvert) .cookies{display:none}@media print{.cookies{display:none}}
+@media(max-width:760px){.cookies{bottom:calc(74px + env(safe-area-inset-bottom,0px));padding:12px 14px}.cookies p{font-size:15px}}body:has(form :is(input,textarea,select):focus) .cookies,body.saisie .cookies,body:has(#menu.ouvert) .cookies{display:none}@media print{.cookies{display:none}}
 
 .article .jeu-image{margin:28px 0}.article .jeu-image img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;image-rendering:pixelated;border-radius:clamp(12px,1.4vw,20px)}.article .jeu-image figcaption{margin-top:8px}
 
@@ -476,6 +476,8 @@ article .kiln-partenaires,.article .kiln-partenaires{border:0;background:#14110f
 
 .jeu-bandeau{padding-block:18px}.jeu-bandeau .large{display:flex;align-items:center;gap:16px 28px}.jeu-bandeau img{width:132px;height:auto;flex:none;image-rendering:pixelated}.jeu-bandeau h2{font-size:clamp(21px,1.9vw,28px);line-height:1.15}.jeu-bandeau p{margin-top:4px}.jeu-bandeau .large>div{flex:1}@media(max-width:760px){.jeu-bandeau .large{display:grid;grid-template-columns:96px minmax(0,1fr)}.jeu-bandeau img{width:96px}.jeu-bandeau .bouton{grid-column:1/-1;justify-self:start}}
 .jouer-grand{font-size:clamp(24px,2.2vw,32px);padding:22px 44px}@media(max-width:760px){.jouer-grand{display:flex;width:100%;justify-content:center;text-align:center}}
+
+@media(max-width:480px){header #menu>.bouton{display:flex;justify-content:center;order:-1;width:100%;min-height:48px;margin:10px 0 4px;font-size:18px}}
 
 .langues{margin-right:4px}header .langues button{display:flex;align-items:center;justify-content:center;gap:7px;min-width:44px;min-height:44px;margin:0;padding:0 6px;font:700 16px var(--texte);color:var(--nuit);pointer-events:auto}header .langues button::after{display:block}
 header .langues ul{position:absolute;right:auto;left:0;top:100%;min-width:150px;padding:8px 0;background:var(--papier);border:2px solid var(--foret);visibility:hidden;opacity:0}header .langues.ouvert ul{visibility:visible;opacity:1}@media(hover:hover){header .langues:hover ul{visibility:visible;opacity:1}}header .langues li a{display:flex;align-items:center;font:500 17px var(--texte);letter-spacing:0;padding:0 18px;min-height:46px;text-decoration:none}header .langues [aria-current]{font-weight:700;background:var(--trame);box-shadow:inset -5px 0 var(--orange);text-decoration:none}
