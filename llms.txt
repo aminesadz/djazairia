@@ -29,7 +29,7 @@ Le site existe en français, en anglais (https://aminesadz.github.io/djazairia/e
 ## Articles
 
 - [KILN 2026 : le hackathon IA et deep tech à Alger](https://aminesadz.github.io/djazairia/articles/kiln/) : Trois pays, cinq domaines, un bootcamp en ligne et une finale à Alger : ce qu’est KILN 2026, et le rôle de DjazairIA.
-- [A3da El Najda7 : le jeu pour créer son entreprise](https://aminesadz.github.io/djazairia/articles/jeu/) : Un jeu d’action gratuit, à Alger : créez votre entreprise, papier par papier. Comment jouer, et les vraies étapes derrière.
+- [A3da El Najda7 : lancer son entreprise en jouant](https://aminesadz.github.io/djazairia/articles/jeu/) : A3da El Najda7 est le jeu gratuit de DjazairIA pour apprendre à lancer son entreprise en jouant. Neuf chapitres, de la création à la persévérance.
 - [Registre de commerce : bien choisir son code d’activité](https://aminesadz.github.io/djazairia/articles/code/) : Comment choisir son code d’activité au registre de commerce en Algérie : codes libres ou réglementés, autorisations, pièges, importation et capital social.
 - [Créer une SARL en Algérie : le dossier à préparer](https://aminesadz.github.io/djazairia/articles/sarl/) : Créer une SARL en Algérie : les pièces des associés, l’adresse du siège, les statuts, le capital et le dossier du CNRC, dans l’ordre où on vous les demande.
 - [Auto-entrepreneur en Algérie : carte, puis EURL](https://aminesadz.github.io/djazairia/articles/autoentrepreneur/) : Auto-entrepreneur en Algérie : conditions, pièces et inscription à l’ANAE. Et les signes qui montrent qu’il est temps de créer une EURL ou une SARL.
