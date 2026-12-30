@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Ça va aller !</title>
+<meta name="description" content="Glisse, saute, et appelle l'assistance quand un imprévu arrive. Démo gratuite, à jouer sur téléphone ou ordinateur.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#4a1d96">
+<meta property="og:title" content="Ça va aller !">
+<meta property="og:description" content="Un imprévu, une solution. Joue avec Inès.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://aminesadz.github.io/djazairia/jeu-ca-va-aller/apercu.jpg">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;1,800&family=Barlow:wght@500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="c" tabindex="0" aria-label="Le jeu : fais courir Inès sur les toits d'Alger"></canvas>
+
+<div id="hud" hidden>
+  <div class="row">
+    <div id="stress"><b>Stress</b><canvas id="pulse"></canvas></div>
+    <button id="pause" aria-label="Pause"><i></i><i></i></button>
+  </div>
+  <div class="row two"><div id="coins"><canvas class="ic" data-i="piece"></canvas><span>0</span></div><div id="score">0</div></div>
+  <div id="power"></div>
+</div>
+<div id="banner" aria-live="polite" hidden></div>
+<button id="call" hidden aria-label="Appeler l'assistance"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1 11.4 11.4 0 0 0 .57 3.6 1 1 0 0 1-.25 1z"/></svg><em>1</em></button>
+
+<section id="title" class="screen">
+  <div class="top"><h1>Ça va aller&nbsp;!</h1><p id="best">Niveau 1 : Le départ</p></div>
+  <div class="bottom">
+    <button id="play" class="go big" disabled>Un instant…</button>
+    <p class="help" id="daily"></p>
+    <div class="links"><button id="btnShop"><canvas class="ic" data-i="piece"></canvas><span id="purse">0</span>&nbsp; Tenues</button><button id="btnBoard">Classement</button><button id="btnInfo">À propos</button><button class="mute">Son : oui</button></div>
+  </div>
+</section>
+
+<section id="panel" class="screen dim" hidden><div class="card" id="card" role="dialog" aria-modal="true"></div></section>
+
+<script src="theme.js"></script>
+<script src="sprites.js"></script>
+<script src="sound.js"></script>
+<script src="ines.js"></script>
+<script src="route.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
