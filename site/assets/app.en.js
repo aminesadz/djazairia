@@ -38,6 +38,9 @@ const nomSalle = (n => x => n[x] || x)({"Tout l’espace":"The whole venue","À 
     });
   }
 
+  // Un appui vers WhatsApp est compté dans Analytics, seulement si le visiteur a accepté les cookies. Ni numéro ni message n'est envoyé.
+  document.addEventListener('click', ev => { if (window.gtag && ev.target.closest('a[href*="wa.me/"]')) gtag('event', 'contact_whatsapp', { page_path: location.pathname }); });
+
   // Envoi au script Google (adresse dans data/envoi.json). Rend vrai seulement si la demande est bien enregistrée.
   // Même numéro à chaque nouvel essai : une demande n'est jamais enregistrée deux fois.
   const VIDE = { espaces: [], type: '', date: '', debut: '', fin: '', personnes: '', nom: '', telephone: '', email: '', message: '', site: '' };
