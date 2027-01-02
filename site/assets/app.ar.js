@@ -465,6 +465,8 @@ const nomSalle = (n => x => n[x] || x)({"Tout l’espace":"الفضاء بالك
   }, { rootMargin: '400px' }).observe(insta);
 
   // Vidéos de la page Médias : YouTube n'est appelé qu'au clic
+  // Deux photos pour une salle : le clic échange la grande et la petite
+  document.addEventListener('click', ev => { const b = ev.target.closest('.deux-photos button'); if (!b) return; const g = b.previousElementSibling, p = b.firstElementChild; for (const k of ['srcset', 'src', 'alt']) { const v = g.getAttribute(k); g.setAttribute(k, p.getAttribute(k)); p.setAttribute(k, v); } });
   document.addEventListener('click', ev => { const b = ev.target.closest('[data-yt]'); if (!b) return; const f = document.createElement('iframe'); f.src = `https://www.youtube-nocookie.com/embed/${b.dataset.yt}?autoplay=1&start=${b.dataset.debut}`; f.title = b.dataset.nom; f.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture'; f.allowFullscreen = true; f.referrerPolicy = 'strict-origin-when-cross-origin'; f.className = 'video-presse'; b.closest('li').append(f); f.focus(); b.remove(); });
 
   // Globe de la diaspora : chargé à son approche
