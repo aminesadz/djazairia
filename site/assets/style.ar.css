@@ -480,6 +480,8 @@ article .kiln-partenaires,.article .kiln-partenaires{border:0;background:#14110f
 @media(max-width:480px){header #menu>.bouton{display:flex;justify-content:center;order:-1;width:100%;min-height:48px;margin:10px 0 4px;font-size:18px}}
 .tete:has(.jouer-grand){padding-bottom:0}.tete:has(.jouer-grand)+.article{padding-top:clamp(24px,3vw,36px)}.tete:has(.jouer-grand)+.article .ref:first-child{margin-top:0}
 
+.plan .plan-nom[data-piece]:not(.venue,:focus-visible){opacity:0;pointer-events:none}
+
 .langues{margin-right:4px}header .langues button{display:flex;align-items:center;justify-content:center;gap:7px;min-width:44px;min-height:44px;margin:0;padding:0 6px;font:700 16px var(--texte);color:var(--nuit);pointer-events:auto}header .langues button::after{display:block}
 header .langues ul{position:absolute;right:auto;left:0;top:100%;min-width:150px;padding:8px 0;background:var(--papier);border:2px solid var(--foret);visibility:hidden;opacity:0}header .langues.ouvert ul{visibility:visible;opacity:1}@media(hover:hover){header .langues:hover ul{visibility:visible;opacity:1}}header .langues li a{display:flex;align-items:center;font:500 17px var(--texte);letter-spacing:0;padding:0 18px;min-height:46px;text-decoration:none}header .langues [aria-current]{font-weight:700;background:var(--trame);box-shadow:inset -5px 0 var(--orange);text-decoration:none}
 @media(min-width:1280px){header .langues{order:9;margin-right:-6px}#menu{gap:clamp(12px,1.7vw,34px)}}
